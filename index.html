@@ -11293,14 +11293,18 @@ function congLuong(s) {
   var t = s.tuanNay.departed||0; s.nv.forEach(function (n) { t += Math.max(0,(n.earned??(n.daLam||0)*luongCa(n)) - (n.ung || 0)); }); return Math.max(0, Math.round(t));
 }
 function phaiTra(s) { return { luong: congLuong(s), nha: s.tuanNay.nha, vs: s.tuanNay.vs, vay: s.vay ? s.vay.moi + Math.round(s.vay.no * 0.1) : 0, no: s.noQuan + (s.noHang || 0) }; }
+/* thuế tuần luỹ tiến theo lãi: 1.000 đầu miễn, tới 5.000 thu 10%, tới 15.000 thu 18%, phần trên 25% */
+function thueTuan(lai) { return Math.round([[1000, 5000, 0.1], [5000, 15000, 0.18], [15000, Infinity, 0.25]].reduce(function (a, q) { return a + Math.max(0, Math.min(lai, q[1]) - q[0]) * q[2]; }, 0)); }
+console.assert(thueTuan(-50) === 0 && thueTuan(1000) === 0 && thueTuan(5000) === 400 && thueTuan(20000) === 3450, 'thuế sai');
 function chotTuan(s) {
   var p = phaiTra(s), W = s.tuanNay, sua = Math.round(W.thu * 0.04), su = null;
   if (r(s) < VS[s.vs].su) { su = { tien: Math.round(bac(s).nha * 1.5), ten: chon(s, ['Bếp hỏng', 'Mất mối hàng', 'Ống nước vỡ', 'Tủ mát hư']) }; }
   if (r(s) < 0.25) { if (r(s) < VS[s.vs].phat && !s.nv.some(function (n) { return n.vai === 'lao'; })) { s.sao = kep(s.sao - 0.25, 1, 5); s.tin.push('Đoàn kiểm tra vệ sinh: quán bị nhắc nhở, mất sao.'); } else if (s.vs === 2) { s.sao = kep(s.sao + 0.05, 1, 5); s.tin.push('Đoàn kiểm tra khen quán sạch.'); } }
   var khac = p.nha + p.vs + sua + (su ? su.tien : 0), luong = p.luong;
   W.luong += luong; W.khac += khac;
+  var thue = thueTuan(W.thu - W.von - W.luong - W.khac); W.khac += thue; if (thue) s.tin.push('Nộp thuế tuần: ' + thue + ' xu.');
   var lai = W.thu - W.von - W.luong - W.khac;
-  var tong = luong + khac + p.no + p.vay;
+  var tong = luong + khac + thue + p.no + p.vay;
   var thieu = 0; s.noHang = 0;
   if (s.xu >= tong) { s.xu -= tong; s.noQuan = 0; s.thieuLien = 0; s.nv.forEach(function (n) { doiTT(n, 3); }); }
   else {
@@ -15232,6 +15236,38 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       }, { im: 1 });
     });
   };
+})();
+</script>
+<script>
+/* ==================== gop7.js: giang hồ bảo kê, vài ngày ghé một lần ==================== */
+(function () {
+  var Q = QB, K = KHUNG, A = K.A, N = NUT, so = K.so;
+  function coBaoVe(s) { return Q.trongCa(s).some(function (n) { return Q.duty(s, n) === 'bv'; }); }
+  function doi(s) { return Math.max(20, Math.round((s.tuanTruoc ? s.tuanTruoc.thu / 7 : 200) * 0.15)); }
+  function tra(s, tien) { tien = Math.min(s.xu, tien); s.xu -= tien; s.tuanNay.khac += tien; return tien; }
+  var nhip = Q.nhip; Q.nhip = function (s, c) {
+    var con = nhip(s, c);
+    if (s.bac >= 2 && s.ngay >= 8 && s.ngay % 5 === 0 && c.t === 90 && !c.daBaoKe) {
+      c.daBaoKe = 1;
+      if (coBaoVe(s)) c.baoMuu = 'Bảo vệ đuổi được nhóm đòi bảo kê!';
+      else if (window.DIEN && DIEN.D && DIEN.D.c === c) c.baoKe = doi(s);
+      else tra(s, doi(s));
+    }
+    return con;
+  };
+  K.HOP.baoke = function (h, close) {
+    var d = DIEN.D; if (!d || !d.c.baoKe) return close(); var s = d.s, c = d.c, tien = c.baoKe, y = K.bang(470, 220, 'GIANG HỒ GHÉ QUÁN');
+    N.box(143, y + 40, 434, 80, 'paper');
+    N.muc('"Đóng ' + so(tien) + ' xu tiền bảo kê, không thì đừng trách."', 360, y + 56, '#6b3842', 'c', 1.15, 410);
+    N.muc('Thuê bảo vệ thì lần sau khỏi lo.', 360, y + 90, '#8c5c4c', 'c', 1, 410);
+    N.button(143, y + 140, 212, 48, 'Đưa ' + so(tien) + ' xu', 'wood', function () { tra(s, tien); c.baoKe = 0; close(); K.bao('Họ cầm tiền rồi đi'); K.luu(); }, { s: 1.15 });
+    N.button(365, y + 140, 212, 48, 'Đuổi đi (năm ăn năm thua)', 'red', function () {
+      c.baoKe = 0; close();
+      if (Math.random() < 0.5) return K.bao('Bà con xúm lại, họ chuồn mất!', '#c8f07c');
+      s.sao = Math.max(1, Math.round((s.sao - 0.2) * 100) / 100); c.khach.forEach(function (k) { if (k.tt === 'cho' || k.tt === 'ngoi') k.kien = 1; }); K.bao('Họ quậy phá: khách bỏ về, mất sao', '#ff9a88'); K.luu();
+    }, { s: 1.05 });
+  };
+  var ban = K.MAN.ban; K.MAN.ban = function (dt) { ban(dt); var d = DIEN.D; if (d && d.c.baoKe && !d.c.xong && !A.hop && !A.wipe && A.man === 'ban') A.hop = { k: 'baoke' }; };
 })();
 </script>
 </body></html>
