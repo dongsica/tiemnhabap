@@ -11112,7 +11112,7 @@ function finishDish(s,c,k,score){
 function bo(s, c, k, lydo) { if(k.lot){s.kho[k.mon].push(k.lot);k.lot=null} k.tt = 'bo'; k.lydo = lydo; var D = s.ngayNay; D.mat++; D.lydo[lydo] = (D.lydo[lydo] || 0) + 1; s.tuanNay.mat++; c.su.push(lydo); }
 /* khách được chính tay chủ quán thu tiền thì boa thêm, người chơi chịu khó chạm thì có thêm xu */
 function boaTay(s, k) { if (k.tt !== 've' || k.sai || k.tay) return 0; var b = Math.max(1, Math.round(k.tra * (0.12+level(s,2)*.03))); s.pho.xp[2]++;k.tay = 1; k.tra += b; s.xu += b; s.tuanNay.thu += b; s.ngayNay.thu += b; s.ngayNay.boa += b; return b; }
-function goiHang(s,c){if(c.xong)return false; var du = duMon(s), n = 0; s.lich[thu(s)].forEach(function (k) { if (ton(s, k) <= 3) n += mua1(s, k, Math.ceil(du[k] * 0.3), 1.2); }); return n>0; }
+function goiHang(s,c){if(c.xong)return false; var du = duMon(s), n = 0; s.lich[thu(s)].forEach(function (k) { if (ton(s, k) <= 3) n += mua1(s, k, Math.max(1, Math.ceil(du[k]) - ton(s, k)), 1.2); }); return n>0; }
 
 
 function offer(s,c){
@@ -11782,7 +11782,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     D.dong = dong; c.khach.forEach(function (l) {
       var k = l.v || khachMoi(l), g = k.g, B = k.B; if (k.xong) return; g.con = l.kien; g.max = max(g.max, l.kien);
       if (l.tt === 'bo') { CANH.noi(k.id, RA[l.lydo] || 'Thôi, về vậy', 2); boBan(k); ve(k, 'buc'); D.mat = (D.mat || 0) + 1; CHIP.sfx('sai'); return; }
-      if (!B) { if (l.tt !== 'cho' && (k.moiVao || co(['thu'])) && (B = choNgoi(l))) ngoi(k, B); else cho.push(k); return; }
+      if (!B) { if (l.tt !== 'cho' && (B = choNgoi(l))) ngoi(k, B); else cho.push(k); return; }
       if (k.tt !== 'ngoi') return; if (B.tt === 'den') { B.tt = 'goi'; if(l.friend>=0)CANH.noi(k.id,Q.BANBE[l.friend][2],3);else if(rnd()<.06)CANH.noi(k.id,KHUNG.sayGuest('ngoi',!!l.party,Q.sky(D.s)==='Mưa rào',l.id),2); }
       if (l.tt === 'an' || l.tt === 've') g.con = g.max;
       if (B.tt === 'an' && (B.t -= dt * voi) <= 0 && (l.tt === 've'||l.cookOrder&&l.tt==='an'&&l.an<=0)) { /* ăn xong thì trả tiền; quán còn vắng thì ngồi nán lại chuyện trò */
@@ -11879,7 +11879,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   function nauDi(w, p) { p.tt = 'nau'; w.viec = { k: 'nau', p: p, t: 0 }; if (w.chu) di(w, [L.viTri(D.v).lo]); return w.viec; }
   /* người chơi chạm vào cảnh: chủ bỏ việc vặt, tới làm ngay. Ghi món và nấu bằng tay thì được cộng thêm sức cho ca */
   function lenh(w) {
-    var q, b = D.b, B; while ((q = D.lenh.shift())) { B = q.B; if (q.k === 'moi') { var kh = B.kh; if (kh.B || kh.xong) continue; if (!di(w, [LOIDI.gan(kh.x, kh.y)])) w.duong = []; return w.viec = { k: 'moi', kh: kh, t: 0, tay: 1 }; } if (q.k === 'rua') { q = b.do > 0 && rua(w); if (!q) continue; q.tay = 1; return q; } if (q.k === 'nau' && !b.phieu.some(function (p) { return cookable(p, w); })) { var gh = window.GIAO && GIAO.cho(D.c)[0]; if (gh && di(w, [L.viTri(D.v).lo])) return w.viec = { k: 'giao', l: gh.k.L, t: 0, tay: 1 }; continue; } if (q.k === 'nau') { q = b.phieu.filter(p=>cookable(p,w)); q = q.filter(function (p) { return xong(p.k.L); })[0] || q[0]; if (q) { nauDi(w, q).tay = 1; return w.viec; } continue; } if (B.tt !== { ghi: 'goi', thu: 'tien', don: 'ban' }[q.k] || !di(w, L.quanh(B))) continue; giuBan(w, B, B.tt); return w.viec = { k: q.k, B: B, t: 0, tay: 1 }; } return null;
+    var q, b = D.b, B; while ((q = D.lenh.shift())) { B = q.B; if (q.k === 'rua') { q = b.do > 0 && rua(w); if (!q) continue; q.tay = 1; return q; } if (q.k === 'nau' && !b.phieu.some(function (p) { return cookable(p, w); })) { var gh = window.GIAO && GIAO.cho(D.c)[0]; if (gh && di(w, [L.viTri(D.v).lo])) return w.viec = { k: 'giao', l: gh.k.L, t: 0, tay: 1 }; continue; } if (q.k === 'nau') { q = b.phieu.filter(p=>cookable(p,w)); q = q.filter(function (p) { return xong(p.k.L); })[0] || q[0]; if (q) { nauDi(w, q).tay = 1; return w.viec; } continue; } if (B.tt !== { ghi: 'goi', thu: 'tien', don: 'ban' }[q.k] || !di(w, L.quanh(B))) continue; giuBan(w, B, B.tt); return w.viec = { k: q.k, B: B, t: 0, tay: 1 }; } return null;
   }
   function nhaViec(w) { var v = w.viec; if (!v) return; if (v.k === 'nau'&&!v.p.k.L.ready) v.p.tt = 'cho'; D.b.ban.forEach(function (z) { if (z.giu === w) z.giu = null; }); w.viec = null; w.duong = []; }
   function sai(k, B) { if (!D || D.c.xong || D.lenh.length > 5 || D.lenh.some(function (q) { return q.k === k && (!B || q.B.nhom === B.nhom); })) return; var w = D.b.nguoi.filter(function (w) { return w.chu; })[0]; if (!w) return; D.lenh.push({ k: k, B: B }); if (w.viec && !w.viec.tay && w.viec.k !== 'bung') nhaViec(w); CHIP.sfx('click'); }
@@ -11888,7 +11888,6 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     function them(x, y, z, k, B, so) { var q = CANH.P(x, y, z); A.push([q[0] * 2, q[1] * 2, k, B, so]); }
     var LO = { ghi: co(['chay', 'ql']), thu: co(['chay', 'ql', 'thu']), don: co(['chay', 'don']) };
     b.ban.forEach(function (B) { var k = { goi: 'ghi', tien: 'thu', ban: 'don' }[B.tt]; if (!k || LO[k] || co1[B.nhom + k] || k === 'ghi' && !B.k.ng[0].L.mon) return; co1[B.nhom + k] = 1; them(B.x + 1.5, B.y + 1, 26, k, B); });
-    if (!co(['thu'])) b.khach.forEach(function (k) { var l = k.L; if (!l || k.B || k.xong || k.moiVao || k.duong.length || l.tt === 'cho' || l.tt === 'bo' || A.length > 24) return; var key = 'moi' + (l.party || l.id); if (co1[key]) return; co1[key] = 1; them(k.x + 0.5, k.y + 0.5, 46, 'moi', { nhom: key, kh: k }); });
     if (!D.c.kitchen.chef) { n = b.phieu.filter(function (p) { return p.tt === 'cho'; }).length + (window.GIAO ? GIAO.cho(D.c).length : 0); if (n) them(V.lo[0] + 0.5, V.lo[1] + 0.5, 34, 'nau', null, n); }
     if (!co(['chay'])) { n = b.phieu.filter(function (p) { return p.tt === 'xong'; }); if (n.length) them(V.lay[0] + 0.5, V.lay[1] + 0.5, 40, 'bung', null, n.length); }
     if (b.do > 0 && !co(['don'])) { p = bon(0); them(p[0] + 0.5, p[1] - 0.5, 44, 'rua', null, b.do); }
@@ -11904,7 +11903,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     var b = D.b, v = w.viec, B; if (!v && !(v = tim(w))) { if (!w.nhaOk) { w.nha = choTrong(w, [LOIDI.gan(w.nha[0], w.nha[1])])[0]; w.nhaOk = 1; } if (Math.abs(w.x - w.nha[0]) + Math.abs(w.y - w.nha[1]) > 0.05 && !w.duong.length && !di(w, [w.nha])) { w.x = w.nha[0]; w.y = w.nha[1]; } buocDi(w, TOC * 0.8, dt); return; }
     if(w.chu&&D.c.kitchen.energy<20)voi*=.68;
     /* đón khách chỉ cần lại gần; đi mãi không tới (kẹt người) thì làm luôn tại chỗ */
-    if (v.tay && w.duong.length && (v.k === 'moi' && Math.hypot(w.x - v.kh.x, w.y - v.kh.y) < 1.8 || (v.di = (v.di || 0) + dt * voi) > 7)) w.duong = [];
+    if (v.tay && w.duong.length && (v.di = (v.di || 0) + dt * voi) > 7) w.duong = [];
     if (!buocDi(w, TOC * voi * (w.chu ? v.tay ? 1.9 : 1.2 : 1), dt)) return; /* việc cậu bấm thì Bắp chạy nhanh hơn */ v.t += dt * voi;
     if(v.k==='soche'){w.hx=0;w.hy=w.quay||-1;if(v.t>1.6){w.viec=null;tim(w)}return}
     if(v.k==='nau'&&v.p.tt==='tay'){w.viec=null;return}
@@ -11931,7 +11930,6 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       while (v.ds.length) { B = b.ban[v.ds[0].ban]; v.B = B.nhom; if (di(w, L.quanh(B))) return; var back=v.ds.shift();if(!back.k.xong)back.tt='xong';else if(b.phieu.includes(back))b.phieu.splice(b.phieu.indexOf(back),1); } w.viec = null; w.cam = []; return; }
     if (v.k === 'thu') { nhin(w, v.B.giua - 0.5, v.B.y + 0.5); if (v.t < 0.8) return; b.ban.forEach(function (z) { if (z.giu !== w) return; z.giu = null; var guest=z.k&&z.k.ng[0].L;if(v.tay&&guest&&!guest.cookOrder)D.tre+=Q.boaTay(D.s,guest);if(z.tt==='tien'&&guest)workDone(w,'thu');traTien(z);if(guest&&guest.cookOrder&&(v.tay||w.chu&&D.c.kitchen.role==='thu'))Q.boaTay(D.s,guest); }); w.viec = null; return; }
     if(v.k==='walk'){w.viec=null;return}
-    if(v.k==='moi'){var kh=v.kh;if(!kh.xong&&!kh.B){nhin(w,kh.x,kh.y);if(v.t<0.3)return;b.khach.forEach(function(z){if(z===kh||z.L&&kh.L.party&&z.L.party===kh.L.party)z.moiVao=1});CANH.noi(w.id,'Mời vào ạ!',1.4);workDone(w,'ghi')}w.viec=null;return}
     if(v.k==='giao'){w.hx=0;w.hy=-1;if(v.t<1.6)return;if(!v.l.ready){w.viec=null;D.s.pho.xp[0]++;workDone(w,'nau');Q.finishDish(D.s,D.c,v.l,96);CHIP.sfx('ting')}w.viec=null;return}
     if (v.k === 'noi') { var kn = v.B.k && v.B.k.ng[0]; if (!kn || kn.tt !== 'ngoi') { w.viec = null; return; } nhin(w, kn.x, kn.y); if (!v.a) { v.a = 1; CANH.noi(w.id, mot(['Món vừa miệng không ạ?', 'Dạ em mời mình!', 'Lâu quá mới thấy ghé!', 'Cần gì cứ gọi nha!']), 1.7); } if (v.t > 1.7 && v.a < 2) { v.a = 2; CANH.noi(kn.id, mot(['Ngon lắm!', 'Quán dễ thương ghê!', 'Cảm ơn nha!', 'Để kể bạn bè nghe!']), 1.6); } if (v.t > 3) w.viec = null; return; }
     if (v.k === 'don') { nhin(w, v.B.giua - 0.5, v.B.y + 0.5); if (v.t < 0.9) return; b.ban.forEach(function (z) { if (z.giu !== w) return; z.giu = null; if (z.tt === 'ban') { workDone(w,'don');z.tt = 'trong'; z.k = null; b.do++; } }); w.viec = null; return; }
@@ -13106,7 +13104,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     var s = A.s, c = Q.loiChuyen(s), a = s.chuyen && Q.tim(s, s.chuyen.ai); if (!c) return dong(); var y = K.bang(560, 128 + c.chon.length * 52, c.ten || 'CHUYỆN TRONG QUÁN'); N.box(96, y + 32, 528, 78, 'paper'); if (a) mat(a, 134, y + 104, 1.2); else if (c.ban !== undefined) { K.chanDung(c.ban, 136, y + 104); a = 1; } N.para(c.cau, a ? 176 : 114, y + 48, a ? 434 : 496, NAU, 3, 1.2, 1);
     c.chon.forEach(function (x, i) { N.button(96, y + 118 + i * 50, 528, 46, x, ['green', 'blue', 'wood'][i], function () { var n = s.nv.length, k = Q.quyet(s, i); if (s.chuyen) { K.bao(k, '#ff9a88'); A.hop = { k: 'kq', s: k, lai: 1 }; } else { A.hop = { k: 'kq', s: k, after:h.after }; DIEN.dung(s); } K.luu(); }, { s: 1.2 }); });
   };
-  K.HOP.kq = function (h, dong) { var y = K.bang(440, 160, h.lai ? 'CHƯA ĐƯỢC' : 'RỒI SAO NỮA'); N.para(h.s || '', 168, y + 42, 388, '#ffe8c8', 3, 1.2); N.button(270, y + 98, 180, 48, h.after?'KHÓA QUÁN':'ĐÃ HIỂU', 'green', ()=>{dong();if(h.after)h.after()}, { s: 1.3 }); };
+  K.HOP.kq = function (h, dong) { var y = K.bang(440, 160, h.lai ? 'CHƯA ĐƯỢC' : 'RỒI SAO NỮA'); N.para(h.s || '', 168, y + 42, 388, '#ffe8c8', 3, 1.2); N.button(270, y + 98, 180, 48, h.after?'ĐÓNG QUÁN':'ĐÃ HIỂU', 'green', ()=>{dong();if(h.after)h.after()}, { s: 1.3 }); };
   K.HOP.tin = function (h, dong) { var D = h.ds.slice(0, 5), y = K.bang(560, 110 + D.length * 42, 'TIN TRONG QUÁN'); N.box(96, y + 32, 528, D.length * 42 + 10, 'paper'); D.forEach(function (t, i) { N.para(t, 112, y + 42 + i * 42, 498, NAU, 2, 1.05, 1); }); N.button(270, y + 50 + D.length * 42, 180, 48, 'ĐÃ HIỂU', 'green', function () { h.ds = h.ds.slice(5); if (!h.ds.length) dong(); }, { s: 1.3 }); };
   K.HOP.tuan = function (h, dong) { var W = A.s.tuanTruoc, y = K.bang(480, 262, 'HẾT TUẦN'); N.box(136, y + 32, 448, 150, 'paper'); N.muc((W.lai >= 0 ? 'Lãi ' : 'Lỗ ') + so(Math.abs(W.lai)) + ' xu', 360, y + 44, W.lai >= 0 ? TOT : XAU, 'c', 1.8); dong2([['Thu', so(W.thu)], ['Tiền hàng', so(W.von)], ['Lương đội', so(W.luong)], ['Nhà, điện nước, khác', so(W.khac)]], y + 78); N.button(136, y + 194, 218, 52, A.s.nv.length ? 'HỌP ĐỘI' : 'XEM SỔ', 'gold', function () { if (A.s.nv.length) mo('nv', 'hop'); else mo('so', 'tuan'); }, { s: 1.4 }); N.button(366, y + 194, 218, 52, 'TUẦN MỚI', 'green', ()=>A.hop={k:'morning'}, { s: 1.4 }); };
   function dong2(D, y) { dong(D, 156, y, 408, 23); }
@@ -13201,14 +13199,14 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     if(A.man==='house')return K.openTown(0);
     if(Q.loiChuyen(s)){A.hop={k:'chuyen'};return}
     if(coHang(s)&&(!s.pho.prep||s.pho.prep.day!==s.ngay))s.pho.prep={day:s.ngay,jobs:[...new Set(s.lich[Q.thu(s)].filter(m=>Q.ton(s,m)>0).map(m=>Q.zone(m)))].slice(0,2)};
-    if(!coHang(s)){K.toMarket();return}
-    life(s).inside=false;K.sang('ban', function () { K.luu(); var c = Q.moCa(s); if (!c) { A.man = 'quan'; return; } DIEN.mo(s, c); A.tich = 0; A.nhanh = 1; CHIP.play('ban'); if (!c.kitchen.chef) K.bao('Chạm bong bóng để Bắp làm việc đó.', '#ffe890'); });
+    const trong=!coHang(s);
+    life(s).inside=false;K.sang('ban', function () { K.luu(); var c = Q.moCa(s); if (!c) { A.man = 'quan'; return; } DIEN.mo(s, c); A.tich = 0; A.nhanh = 1; CHIP.play('ban'); if (trong) K.bao('Kho trống: bấm Gọi hàng để nhập.', '#ffe890'); else if (!c.kitchen.chef) K.bao('Chạm bong bóng để Bắp làm việc đó.', '#ffe890'); });
   }
   function coHang(s) { return s.lich[Q.thu(s)].some(function (k) { return Q.ton(s, k) > 0; }); }
   K.MAN.quan = function () {
     var s=A.s,v=s.canh;
-    const label=s.pha==='toi'?'KHÓA QUÁN':coHang(s)?'MỞ QUÁN':'ĐI CHỢ';
-    if (!A.hop && !A.wipe && A.manT > 0.3) { if(s.pha==='sang'&&s.pho.brief!==s.ngay){s.pho.brief=s.ngay;A.hop={k:'morning'}}else if (s.tin.length) A.hop = { k: 'tin', ds: Q.layTin(s) }; else if (Q.loiChuyen(s)) A.hop = { k: 'chuyen' }; } life(s).inside=false;life(s).onMap=false;M5.A = { s: v }; v.xu = s.xu; v.toi3 = s.pha === 'toi'; CANH3.ve(g, v, { lx: K.LX * 2, vw: K.VW }); N.vung(0, 46, 720, 270, function () {}, { im: 1, keo: 1 });
+    const label=s.pha==='toi'?'ĐÓNG QUÁN':'MỞ QUÁN';
+    if (!A.hop && !A.wipe && A.manT > 0.3) { if (s.tin.length) A.hop = { k: 'tin', ds: Q.layTin(s) }; else if (Q.loiChuyen(s)) A.hop = { k: 'chuyen' }; else if (s.pha === 'sang' && s.pho.daCho !== s.ngay) { s.pho.daCho = s.ngay; K.toMarket(); return; } } life(s).inside=false;life(s).onMap=false;M5.A = { s: v }; v.xu = s.xu; v.toi3 = s.pha === 'toi'; CANH3.ve(g, v, { lx: K.LX * 2, vw: K.VW }); N.vung(0, 46, 720, 270, function () {}, { im: 1, keo: 1 });
     if(s.pho.life?.cat)cat(300+Math.round(56*sin(K.clock*.6)),302+Math.round(24*sin(K.clock*.6)),K.clock);
     season(s);
     if(!A.hop)sceneHud(false,label);
@@ -13473,7 +13471,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     const units=s.lich[Q.thu(s)].reduce((a,k)=>a+Q.ton(s,k),0);
     const off=night?0:s.nv.filter(n=>n.nghiNgay===s.ngay).length;
     const daily=()=>{if(night)openReport();else A.hop={k:'morning'}};
-    const summary=night?(home?(bed?'Quán đã khóa':'Cần khóa quán'):'Thu '+so(s.ngayNay?.thu||0)+' xu'):
+    const summary=night?(home?(bed?'Quán đã đóng':'Cần đóng quán'):'Thu '+so(s.ngayNay?.thu||0)+' xu'):
       'Kho '+units+' phần  ·  '+Q.duKhach(s)+' khách'+(off?'  ·  '+off+' nghỉ':'');
     N.box(8,7,233,35,'dark');
     N.txt(place,20,17,'#fff1d4','l',1.16,89);
@@ -13769,12 +13767,12 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
 
 
   const places=[
-    ['Nhà Bắp','#efa582','Về nhà'],['Chợ sáng','#e3af54','Mua thực phẩm','mon','cho'],
+    ['Nhà Bắp','#efa582','Về nhà'],['Chợ','#e3af54','Mua thực phẩm','mon','cho'],
     ['Quán Bắp','#ec8372','Về quán'],['Nhà Mộc','#70bdac','Sắm nội thất','dep'],
     ['Điện máy','#85b7e5','Thiết bị bếp','ql','dt'],['Việc làm','#f4be72','Tuyển người','nv','tuyen'],
     ['Ngân hàng','#9db5d5','Xem khoản vay','so','vay'],['Xe máy','#ec9481','Ghé tiệm xe'],
     ['Quán dì Ba','#8dbb86','Hỏi thăm'],['Chi nhánh','#c0a0d4','Quản lý'],
-    ['Công viên','#8ad080','Sắp mở'],['Cà phê','#d9b193','Sắp mở'],['Tiệm bánh','#f8c4d0','Sắp mở'],['Siêu thị','#b8e0e8','Sắp mở'],['Nhà sách','#c9c0ee','Sắp mở']
+    ['Công viên','#8ad080','Sắp mở'],['Cà phê','#d9b193','Sắp mở'],['Tiệm bánh','#f8c4d0','Sắp mở'],['Tạp hoá','#b8e0e8','Sắp mở'],['Nhà sách','#c9c0ee','Sắp mở']
   ];
   let trip=null;
   function life(s){return s.pho.life||(s.pho.life={})}
@@ -13870,8 +13868,8 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     dailyText(thua?'Bếp chỉ có '+PHODAI.choBep(s)+' chỗ đứng, thừa '+thua+' đầu bếp. Giao họ việc khác.':leave.length?'Nghỉ phép hôm nay · '+leave.join(', '):t===6?'Tối nay chốt tuần, nhớ để dành tiền nhà và lương.':s.pho.reports?.[0]?.goiY||'Chạm Bắp trong ca để chọn việc ưu tiên.',102,y+231,515,'#954129',1);
     N.button(81,y+288,126,47,A.man==='house'?'Về phòng':'Về quán','wood',close);
     N.button(213,y+288,134,47,'Nhân viên','blue',()=>QUANLY3.mo('nv',s.nv.length?'ca':'tuyen'));
-    N.button(353,y+288,119,47,A.man==='house'?'Thực đơn':'Đi chợ','gold',()=>A.man==='house'?QUANLY3.mo('mon','thu'):K.toMarket());
-    N.button(478,y+288,161,47,A.man==='house'?'Bản đồ':'Mở bán','green',()=>{close();chinh()},{off:A.man!=='house'&&!coHang(s)})
+    N.button(353,y+288,A.man==='house'?119:286,47,'Thực đơn','gold',()=>QUANLY3.mo('mon','thu'));
+    if(A.man==='house')N.button(478,y+288,161,47,'Bản đồ','green',()=>{close();chinh()})
   };
   K.HOP.ket=function(h,close){
     let s=A.s,history=s.pho.reports||[];h.idx=h.idx||0;h.tab=h.tab||0;h.page=h.page||0;
@@ -13917,7 +13915,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     N.button(60,y+311,179,45,'Xem sổ','gold',()=>QUANLY3.mo('so','ngay'));
     if(s.pha==='toi'&&A.man==='house'){N.button(246,y+311,414,45,'Về phòng','green',close);return}
     N.button(246,y+311,183,45,A.man==='house'?'Về phòng':'Về quán','wood',close);
-    N.button(436,y+311,224,45,s.pha==='toi'?'Khóa quán':'Đầu ngày','green',()=>{close();if(s.pha==='toi')lockUp();else A.hop={k:'morning'}})
+    N.button(436,y+311,224,45,s.pha==='toi'?'Đóng quán':'Đầu ngày','green',()=>{close();if(s.pha==='toi')lockUp();else A.hop={k:'morning'}})
   };
 
 
@@ -14104,7 +14102,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     let h=homeMe,s=A.s,spot=homeSpot(id);h.goal=null;h.act={id,t:0};
     h.a=id==='cat'?Math.atan2(h.cat.y-h.y,h.cat.x-h.x):spot.face;
     if(id==='bed'&&s.pha==='toi'){
-      if(life(s).locked===s.ngay)homeSleep();else{h.act=null;homeSay('Khóa quán rồi mới ngủ được.')}
+      if(life(s).locked===s.ngay)homeSleep();else{h.act=null;homeSay('Đóng quán rồi mới ngủ được.')}
     }else if(id==='bed')homeSay('Ngả lưng một chút.');
     else if(id==='table')homeSay(s.pha==='toi'?'Bữa tối nóng hổi!':'Ăn sáng cho chắc bụng!');
     else if(id==='tv')homeSay((life(s).roomLv||0)>=2?'Có phim hay kìa!':'Đài đang phát bài hay.');
@@ -14649,8 +14647,8 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     let s=A.s,l=life(s),from=l.origin??2;
     if(i>=10)return K.bao(places[i][0]+' chưa mở cửa. Sẽ có ở bản sau!');
     if(s.pha==='toi'&&i!==0&&i!==2)return K.bao('Đã hết ngày, mai ghé nhé!');
-    if(i===0&&s.pha==='toi'&&l.locked!==s.ngay)return K.bao('Về quán khóa cửa trước đã nhé!');
-    if(i===2&&l.locked===s.ngay)return K.bao('Quán đã khóa cửa');
+    if(i===0&&s.pha==='toi'&&l.locked!==s.ngay)return K.bao('Về đóng quán trước đã nhé!');
+    if(i===2&&l.locked===s.ngay)return K.bao('Quán đã đóng cửa');
     if(trip)return;
     if(i===from)return visit(i);
     const road=townRoute(from,i),bike=l.bike&&!l.walk,len=road.reduce((a,p,j)=>j?a+Math.hypot(p[0]-road[j-1][0],p[1]-road[j-1][1]):0,0);
@@ -14688,7 +14686,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
      Gốc ở góc đường, x xuôi phải, y xuôi trái. */
   /* Thành phố: nhà quay mặt về người chơi, ba dãy phố ngang, hai đường dọc, công viên ở giữa. Toạ độ tính theo màn hình. */
   const TOWN_Y=200,HANG=[124,226,328],COT=[80,220,360,500,640],DOC=[150,570];
-  const CHO={2:[2,0],1:[3,0],8:[1,0],5:[0,0],3:[4,0], 0:[1,1],4:[3,1],10:[2,1],6:[0,1],11:[4,1], 9:[0,2],7:[1,2],12:[2,2],13:[3,2],14:[4,2]};
+  const CHO={2:[2,0],13:[3,0],8:[1,0],5:[0,0],3:[4,0], 0:[1,1],4:[3,1],10:[2,1],6:[0,1],11:[4,1], 9:[0,2],7:[1,2],12:[2,2],1:[3,2],14:[4,2]};
   let townPic=null;
   function townXY(x,y,z=0){return [360+(x-y)*Math.SQRT1_2,TOWN_Y+(x+y)*.353553-z*.866025]}
   function theGioi(sx,sy){let v=(sy-TOWN_Y)/.353553,u=(sx-360)/Math.SQRT1_2;return [(v+u)/2,(v-u)/2]}
@@ -14738,7 +14736,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     box(0,11.6,13,14,1.6,20,'#6e4350');box(0,12.6,13,10,1,16,'#a9764e');box(3,13.4,13,1.6,1,2,'#ffd860');
     for(let x of [-24,24]){box(x,11.6,14,18,1.6,13,'#fff6cb');box(x,12.6,14,15,1,10,night?'#ffd878':'#7cc4d8',sang)}
     let thung=(x,c)=>{box(x,19,6,11,8,7,'#a9683c');for(let k=-1;k<=1;k++)n.trung(x+k*3.4,19,11,2.6,2.6,2.6,c)};
-    if(i===1||i===8){thung(-30,'#ed5236');thung(30,'#8bb744');if(i===1)thung(-18,'#ffb030')}
+    if(i===8){thung(-30,'#ed5236');thung(30,'#8bb744')}
     if(i===0||i===5)for(let x of [-34,34]){n.tru(x,18,0,3,9,'#a85838');n.trung(x,18,13,6,6,7,'#4c9c50')}
     if(i===2||i===9)for(let x of [-34,34]){box(x,19,20,1,1,5,'#5c3038');n.trung(x,19,15,3.4,3.4,4.4,'#f04838',sang)}
     if(i===3)for(let x of [-28,28]){box(x,19,9,13,8,2,'#b06838');box(x-5,19,5,2,6,7,'#8c4c2c');box(x+5,19,5,2,6,7,'#8c4c2c')}
@@ -14747,7 +14745,6 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     if(i===7){let b=new KHOI.Nhom();DO3.xeMay(b,'#f04838');n.gop(b,27,22,2,0)}
     if(i===11){n.tru(29,20,0,1,14,'#8c98a8');n.tru(29,20,14,11,2,'#e06858',{r2:2});n.tru(29,20,7,6,1.4,'#fff4e0')}
     if(i===12)for(let x of [-30,-20,28])n.trung(x,19,7,5,3,3,'#e8a048');
-    if(i===13)for(let x of [-36,-28,30,38])box(x,19,7,6,6,9,['#e85848','#48a0e0','#f8c030','#58b860'][(x+40)%4|0]);
     if(i===14)for(let k=0;k<5;k++)box(-29,19,3+k*3,11-k%2*2,7,2.6,['#d84848','#4888d0','#58a858','#e8b030','#8c68c0'][k]);
   }
   function townBase(night){
@@ -14756,7 +14753,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     n.hop(0,0,-8,2600,2600,14,'#7cb454',{kb:1,v:(x,y)=>townGround(x,y)});
     for(let i=0;i<15;i++){
       if(i===10)continue;
-      let q=new KHOI.Nhom(),[sx,f]=townPoint(i),[x,y]=theGioi(sx,f-11);tiem(q,i,night);n.gop(q,x,y,-1,-Math.PI/4)
+      let q=new KHOI.Nhom(),[sx,f]=townPoint(i),[x,y]=theGioi(sx,f-11);tiem(q,i===1?13:i===13?6:i,night);n.gop(q,x,y,-1,-Math.PI/4)
     }
     let cay=(sx,sy,h,r,c,f)=>{let [x,y]=theGioi(sx,sy);DO3.cay(n,x/T,y/T,h,r,c,f)};
     for(let r=0;r<3;r++){
@@ -14805,7 +14802,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       }
     }
     let s=A.s,l=life(s),here=l.origin??2,night=s.pha==='toi',t=K.clock,units=s.lich[Q.thu(s)].reduce((a,m)=>a+Q.ton(s,m),0);
-    let suggest=trip?trip.to:night?(l.locked===s.ngay?0:2):units?2:1,ds=[];
+    let suggest=trip?trip.to:night&&l.locked===s.ngay?0:2,ds=[];
     g.imageSmoothingEnabled=false;g.drawImage(townBase(night).cv,-K.LX*2,0);
     let hot=!trip&&!A.hop&&N.mouse.on&&!N.mouse.cham?townHit():-1,rong=720+K.LX*4+120;
     /* xe và người qua lại trên phố */
@@ -14844,7 +14841,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     N.box(8,354,704,44,'dark');
     N.txt(trip?'Đang tới '+places[trip.to][0]:'Đang ở '+places[here][0],24,368,'#ffdc83','l',1.12,178);
     if(!trip){
-      N.txt(night?'Đã hết ngày':units?'Đã có hàng để bán':'Kho trống, ghé chợ nhé!',l.bike?310:358,369,'#fff2d6','c',1,l.bike?211:294);
+      N.txt(night?'Đã hết ngày':units?'Đã có hàng để bán':'Kho trống',l.bike?310:358,369,'#fff2d6','c',1,l.bike?211:294);
       if(l.bike)N.button(427,357,108,37,bike?'Xuống xe':'Lên xe','blue',()=>{l.walk=!l.walk;K.luu()},{s:1.06});
       N.button(541,357,166,37,here===suggest?places[suggest][2]:'Tới '+places[suggest][0],'green',()=>goPlace(suggest),{s:1.1})
     }else{
@@ -15223,13 +15220,13 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
 /* ==================== gop6.js: bong bóng việc của Bắp. Nạp sau cùng nên được bấm trước mọi thứ bên dưới ==================== */
 (function () {
   var K = KHUNG, A = K.A, N = NUT, g = K.g;
-  var TEN = { moi: 'Mời vào', ghi: 'Ghi món', nau: 'Nấu ', bung: 'Bưng ', thu: 'Thu tiền', don: 'Thu bát', rua: 'Rửa ' };
+  var TEN = { ghi: 'Ghi món', nau: 'Nấu ', bung: 'Bưng ', thu: 'Thu tiền', don: 'Thu bát', rua: 'Rửa ' };
   var ban = K.MAN.ban; K.MAN.ban = function (dt) {
     ban(dt); var d = DIEN.D; if (!d || d.c.xong || A.hop || A.wipe || A.man !== 'ban') return;
     DIEN.cham().forEach(function (q) {
       var k = q[2], x = Math.max(40, Math.min(680, q[0])), y = Math.max(72, Math.min(340, q[1])); if (A.tinhHinh && x > 540 && y < 200) return;
       var chu = TEN[k] + (k === 'nau' || k === 'bung' || k === 'rua' ? q[4] : ''), w = Math.round(PX.measure(chu, .95)) + 16, e = Math.round(Math.sin(performance.now() / 250) * 1.5);
-      CANH3.khungBong(g, Math.round(x - w / 2), y - 13 + e, w, 23, k === 'thu' ? '#ffe890' : k === 'moi' ? '#c8f4b8' : '#ffe0c8', 1); N.muc(chu, x, y - 7 + e, '#4a2434', 'c', .95, w - 6);
+      CANH3.khungBong(g, Math.round(x - w / 2), y - 13 + e, w, 23, k === 'thu' ? '#ffe890' : '#ffe0c8', 1); N.muc(chu, x, y - 7 + e, '#4a2434', 'c', .95, w - 6);
       N.vung(x - Math.max(24, w / 2), y - 22, Math.max(48, w), 40, function () {
         if (d.c.kitchen.role === 'rest') d.c.kitchen.role = 'auto';
         if (k === 'bung') { var p = d.b.phieu.find(function (p) { return p.tt === 'xong'; }); if (p) DIEN.direct(0, 0, p.id); } else DIEN.sai(k, q[3]);
