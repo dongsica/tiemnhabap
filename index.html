@@ -13106,7 +13106,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   K.HOP.tuan = function (h, dong) { var W = A.s.tuanTruoc, y = K.bang(480, 262, 'HẾT TUẦN'); N.box(136, y + 32, 448, 150, 'paper'); N.muc((W.lai >= 0 ? 'Lãi ' : 'Lỗ ') + so(Math.abs(W.lai)) + ' xu', 360, y + 44, W.lai >= 0 ? TOT : XAU, 'c', 1.8); dong2([['Thu', so(W.thu)], ['Tiền hàng', so(W.von)], ['Lương đội', so(W.luong)], ['Nhà, điện nước, khác', so(W.khac)]], y + 78); N.button(136, y + 194, 218, 52, A.s.nv.length ? 'HỌP ĐỘI' : 'XEM SỔ', 'gold', function () { if (A.s.nv.length) mo('nv', 'hop'); else mo('so', 'tuan'); }, { s: 1.4 }); N.button(366, y + 194, 218, 52, 'TUẦN MỚI', 'green', ()=>A.hop={k:'morning'}, { s: 1.4 }); };
   function dong2(D, y) { dong(D, 156, y, 408, 23); }
   K.HOP.lenbac = function (h, dong) { var y = K.bang(480, 220, 'LÊN BẬC RỒI!'), b = Q.bac(A.s); UI.bt('quan', 360, y + 68, 2); N.txt('Quán giờ là ' + b.ten + '!', 360, y + 108, '#ffe890', 'c', 1.5, 440); N.txt('Thêm ghế, thêm món, tuyển thêm người thôi.', 360, y + 134, '#ffe8c8', 'c', 1.1, 440); N.button(260, y + 160, 200, 48, 'TUYỆT!', 'green', dong, { s: 1.5 }); };
-  K.HOP.cach = function (h, dong) { var y = K.bang(620, 330, 'CÁCH CHƠI'); N.box(66, y + 32, 588, 226, 'paper'); ['Sáng từ nhà đi chợ, mua đủ dự báo rồi về dọn quán.',
+  K.HOP.cach = function (h, dong) { var y = K.bang(620, 330, 'CÁCH CHƠI'); N.box(66, y + 32, 588, 226, 'paper'); ['Sáng từ nhà đi chợ, mua đủ dự báo rồi về mở bán.',
     'Bắp tự nấu và phục vụ. Chạm Bắp để đổi việc hoặc nghỉ.',
     'Chạm khách để hỏi thăm, chạm nhân viên để xem sức.',
     'Chạm bếp là Bắp vào nấu ngay. Trưa và tối khách dồn đông.',
@@ -13195,14 +13195,14 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     if(s.pha==='toi')return lockUp();
     if(A.man==='house')return K.openTown(0);
     if(Q.loiChuyen(s)){A.hop={k:'chuyen'};return}
-    if(life(s).clean!==s.ngay){A.hop={k:'readyShop',timer:0};return}
+    if(coHang(s)&&(!s.pho.prep||s.pho.prep.day!==s.ngay))s.pho.prep={day:s.ngay,jobs:[...new Set(s.lich[Q.thu(s)].filter(m=>Q.ton(s,m)>0).map(m=>Q.zone(m)))].slice(0,2)};
     if(!coHang(s)){K.toMarket();return}
     life(s).inside=false;K.sang('ban', function () { K.luu(); var c = Q.moCa(s); if (!c) { A.man = 'quan'; return; } DIEN.mo(s, c); A.tich = 0; A.nhanh = 1; CHIP.play('ban'); if (!c.kitchen.chef) K.bao('Bắp tự nấu, bưng món và thu tiền.', '#ffe890'); });
   }
   function coHang(s) { return s.lich[Q.thu(s)].some(function (k) { return Q.ton(s, k) > 0; }); }
   K.MAN.quan = function () {
     var s=A.s,v=s.canh;
-    const label=s.pha==='toi'?'KHÓA QUÁN':life(s).clean!==s.ngay?'DỌN QUÁN':coHang(s)?'MỞ QUÁN':'ĐI CHỢ';
+    const label=s.pha==='toi'?'KHÓA QUÁN':coHang(s)?'MỞ QUÁN':'ĐI CHỢ';
     if (!A.hop && !A.wipe && A.manT > 0.3) { if(s.pha==='sang'&&s.pho.brief!==s.ngay){s.pho.brief=s.ngay;A.hop={k:'morning'}}else if (s.tin.length) A.hop = { k: 'tin', ds: Q.layTin(s) }; else if (Q.loiChuyen(s)) A.hop = { k: 'chuyen' }; } life(s).inside=false;life(s).onMap=false;M5.A = { s: v }; v.xu = s.xu; v.toi3 = s.pha === 'toi'; CANH3.ve(g, v, { lx: K.LX * 2, vw: K.VW }); N.vung(0, 46, 720, 270, function () {}, { im: 1, keo: 1 });
     if(s.pho.life?.cat)cat(300+Math.round(56*sin(K.clock*.6)),302+Math.round(24*sin(K.clock*.6)),K.clock);
     season(s);
@@ -13870,7 +13870,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     N.button(81,y+288,126,47,A.man==='house'?'Về phòng':'Về quán','wood',close);
     N.button(213,y+288,134,47,'Nhân viên','blue',()=>QUANLY3.mo('nv',s.nv.length?'ca':'tuyen'));
     N.button(353,y+288,119,47,A.man==='house'?'Thực đơn':'Đi chợ','gold',()=>A.man==='house'?QUANLY3.mo('mon','thu'):K.toMarket());
-    N.button(478,y+288,161,47,A.man==='house'?'Bản đồ':life(s).clean===s.ngay?'Mở bán':'Dọn quán','green',()=>{close();chinh()},{off:A.man!=='house'&&!coHang(s)})
+    N.button(478,y+288,161,47,A.man==='house'?'Bản đồ':'Mở bán','green',()=>{close();chinh()},{off:A.man!=='house'&&!coHang(s)})
   };
   K.HOP.ket=function(h,close){
     let s=A.s,history=s.pho.reports||[];h.idx=h.idx||0;h.tab=h.tab||0;h.page=h.page||0;
