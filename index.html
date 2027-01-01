@@ -1995,7 +1995,7 @@ SO.CTL = { TU: 4, MUC: [0, 3000, 6000, 12000], DS: ['cau', 'cho', 'ben', 'dinh']
   function cho(s) { return CHO[s.bac - 1] + so(s).bep; }
   function gia(s) { var l = so(s).bep; return l >= TRAN[s.bac - 1] ? 0 : GIA[s.bac - 1] * (l + 1); }
   function mua(s) { var g = gia(s); if (!g || s.xu < g || s.pha === 'ban') return false; s.xu -= g; s.tuanNay.khac += g; so(s).bep++; return true; }
-  function chep(s, v) { var m = s.mr || {}, n = { bep: so(s).bep, rua: Math.min(2, m.rua || 0), wc: Math.min(2, m.wc || 0) }, k = [v.cap, n.bep, n.rua, n.wc].join(), doi = v.khuK !== k; v.khu = n; v.khuK = k; return doi; }
+  function chep(s, v) { var m = s.mr || {}, n = { bep: so(s).bep, rua: Math.min(2, m.rua || 0), wc: Math.min(2, m.wc || 0) }, k = [v.cap, n.bep, n.rua, n.wc].concat(v.cau ? ['cau'] : []).join(), doi = v.khuK !== k; v.khu = n; v.khuK = k; return doi; }
 
   /* số bàn kê thẳng hàng vừa trong cỡ sàn đang có, chừa chỗ quầy lễ tân */
   function vua(v) { var c = LUAT.C(v); return Math.floor((c.w + 1) / 4) * Math.floor((c.d - (v.cap > 2 ? 4 : 2)) / 3) - (v.cap > 1 ? 1 : 0); }
@@ -2015,6 +2015,7 @@ SO.CTL = { TU: 4, MUC: [0, 3000, 6000, 12000], DS: ['cau', 'cho', 'ben', 'dinh']
   /* ---------- hình ---------- */
   /* nhà vệ sinh: một đoạn tường quán nhô ra, mái nối liền mái hiên, mỗi buồng một cửa */
   function veWC(N, D3, c, n, o) {
+    if (D3.veWC) return D3.veWC(N, c, n);
     var b = D3.b, tw = o.wc, H = 48, k, y = c.y; b(N, c.x, y, 0, c.w - 0.02, 1.86, H, tw[0], { v: function (p, q, z) { return z < -9 ? tw[1] : z < -7 ? tw[2] : 0; } }); D3.mai(N, 0, c.x - 0.12, c.w + 0.24, y + 2.12, 2.1, H, 17, o.mai);
     for (k = 0; k < n; k++) { var a = c.x + c.w * (k + 0.5) / n - 0.01; b(N, a - 0.4, y + 1.84, 0, 0.8, 0.08, 43, '#fff0d8'); b(N, a - 0.33, y + 1.88, 0, 0.66, 0.09, 39, k % 2 ? '#e87890' : '#4890c8', { v: function (p, q, z) { return Math.abs(p) > 9 || Math.abs(z) > 17.6 ? -0.8 : p > 6 && Math.abs(z + 2) < 1.6 ? '#f0d060' : z > 4 && z < 13 && Math.abs(p) < 4.6 ? '#f8f4ec' : 0; } }); }
   }
@@ -2055,14 +2056,16 @@ SO.CTL = { TU: 4, MUC: [0, 3000, 6000, 12000], DS: ['cau', 'cho', 'ben', 'dinh']
   var O = SO, DX = [1, -1, 0, 0], DY = [0, 0, 1, -1];
   var KT = { 3: { bep: [5, 4], rua: [3, 3], kho: [3, 2], wc: [3, 3], toi: [2, 1], quay: [2, 2], ghe: [2, 1], rac: [1, 1], lao: [2, 1] }, 2: { rua: [2, 3], wc: [2, 2], quay: [2, 2], ghe: [2, 1], rac: [1, 1], lao: [1, 1] } };
   var DAU = { 3: { bep: [0, 0], rua: [0, 4], wc: [10, 0], toi: [5, 0], quay: [10, 5], ghe: [11, 9], rac: [9, 0], lao: [7, 0] }, 2: { rua: [0, 4], wc: [9, 0], quay: [8, 4], ghe: [9, 8], rac: [0, 3], lao: [0, 7] } };
-  var TEN = { bep: 'Bếp', rua: 'Rửa bát', kho: 'Kho', wc: 'Nhà vệ sinh', toi: 'Thang đồ ăn', quay: 'Lễ tân', ghe: 'Ghế chờ', rac: 'Thùng rác', lao: 'Đồ lao công', khau: 'Sân khấu', thang: 'Thang máy' }, CHUNG = { wc: 1, toi: 1, rac: 1, bep: 1, thang: 1 };
+  var TEN = { cau: 'Cầu thang', sk: 'Sân khấu', bar: 'Quầy nước', bep: 'Bếp', rua: 'Rửa bát', kho: 'Kho', wc: 'Nhà vệ sinh', toi: 'Thang đồ ăn', quay: 'Lễ tân', ghe: 'Ghế chờ', rac: 'Thùng rác', lao: 'Đồ lao công', khau: 'Sân khấu', thang: 'Thang máy' }, CHUNG = { wc: 1, toi: 1, rac: 1, bep: 1, thang: 1 };
   function L() { return window.LUAT; } function co(s) { return s.cap > 1; } function lau(s) { return s.dung > 0; }
-  function pos(s, k) { return KHU.la(s, k) ? KHU.pos(s, k) : s.ph && s.ph[k] || DAU[s.cap][k]; } function KTS(s, k) { if (KHU.la(s, k)) return KHU.co(s, k); var l = NHA.np(s, k), q = l && O.NHA.PHONG[k]; return q ? q.co[l] : KT[s.cap][k]; } function rong(s) { var n = NHA.np(s, 'wc'); return s.cap > 2 ? O.NHA.PHONG.wc.buong[n] : 1; }
+  function min0(a, b) { return a < b ? a : b; }
+  function laLau(k) { return k === 'cau' || k === 'sk' || k === 'bar'; }
+  function pos(s, k) { if (laLau(k)) { var q = LAU.o(s, k); return [q.x, q.y]; } return KHU.la(s, k) ? KHU.pos(s, k) : s.ph && s.ph[k] || DAU[s.cap][k]; } function KTS(s, k) { if (laLau(k)) { var q0 = LAU.o(s, k); return [q0.w, q0.h]; } if (KHU.la(s, k)) return KHU.co(s, k); var l = NHA.np(s, k), q = l && O.NHA.PHONG[k]; return q ? q.co[l] : KT[s.cap][k]; } function rong(s) { var n = NHA.np(s, 'wc'); return s.cap > 2 ? O.NHA.PHONG.wc.buong[n] : 1; }
   function mot(s, k) { var p = pos(s, k), q = KTS(s, k); return p && q ? { k: k, x: p[0], y: p[1], w: q[0], h: q[1] } : null; }
   /* các phòng có ở tầng đang đứng */
   function ds(s) {
-    if (!co(s)) return []; var K = s.cap < 3 ? ['rua', 'wc', 'quay', 'rac', 'lao'] : lau(s) ? ['wc', 'rac', 'toi'] : ['bep', 'rua', 'wc', 'quay', 'rac', 'lao'];
-    if (s.cap > 2 && !lau(s)) { if (s.ph && s.ph.kho) K.push('kho'); if (s.tang.length > 1) K.push('toi'); if (s.ph && s.ph.khau) K.push('khau'); } if (s.cap > 2 && s.ph && s.ph.thang && s.ph.thang[0] < 90 && s.tang.length > 1) K.push('thang'); return K.map(function (k) { return mot(s, k); });
+    if (!co(s)) return []; if (s.lau2) return ['cau', 'sk', 'bar'].map(function (k) { return mot(s, k); }); var K = s.cap < 3 ? ['rua', 'wc', 'quay', 'rac', 'lao'] : lau(s) ? ['wc', 'rac', 'toi'] : ['bep', 'rua', 'wc', 'quay', 'rac', 'lao'];
+    if (s.cap > 2 && !lau(s)) { if (s.ph && s.ph.kho) K.push('kho'); if (s.tang.length > 1) K.push('toi'); if (s.ph && s.ph.khau) K.push('khau'); } if (s.cap > 2 && s.ph && s.ph.thang && s.ph.thang[0] < 90 && s.tang.length > 1) K.push('thang'); if (s.cap > 2 && s.cau) K.push('cau'); return K.map(function (k) { return mot(s, k); });
   }
   function o(s, k) { return ds(s).filter(function (q) { return q.k === k; })[0] || null; }
 
@@ -2087,26 +2090,27 @@ SO.CTL = { TU: 4, MUC: [0, 3000, 6000, 12000], DS: ['cau', 'cho', 'ben', 'dinh']
   function goi(s) { var q = mot(s, 'quay'); return [q.x + 2, q.y]; } function layTui(s, g) { var q = mot(s, 'quay'); return !g || g[q.y + 2] && g[q.y + 2][q.x + 1] === 0 ? [q.x + 1, q.y + 2] : [q.x + 2, q.y + 1]; }
   function cua(s) { var q = mot(s, 'wc'); return s.cap > 2 ? [q.x + 1, q.y + 2] : [q.x, q.y + 1]; }
   function can(s) {
+    if (s.lau2) { var u = mot(s, 'cau'), w = mot(s, 'sk'), z = mot(s, 'bar'); return [[TEN.cau, [[u.x, u.y - 1]]], [TEN.sk, [[w.x + 2, w.h], [w.x + 3, w.h]]], [TEN.bar, [[z.x, z.h], [z.x + 1, z.h], [z.x + 2, z.h]]]]; }
     var V = L().viTri(s), A = (MAU2.tren(s) ? [] : [['Lối vào bếp', [V.lo]]]).concat([['Chỗ lấy món', [V.lay]], ['Chỗ rửa bát', [V.chau]]]);
-    ds(s).forEach(function (q) { if (q.k === 'wc') { A.push([TEN.wc, [cua(s)]]); } else if (s.cap > 2 && (q.k === 'bep' || q.k === 'rua')) A.push(['Cửa ' + TEN[q.k].toLowerCase(), [[q.x + q.w - 1, q.h]]]); else if (q.k === 'quay') A.push([TEN.quay, [goi(s)]], [TEN.quay, [[q.x + 2, q.y + 1]]]); else if (q.k === 'ghe' || q.k === 'rac' || q.k === 'lao' || q.k === 'kho' || q.k === 'khau') A.push([TEN[q.k], quanh(q)]); else if (q.k === 'thang') A.push([TEN.thang, [[q.x, 1], [q.x + 1, 1]]]); else if (q.k === 'toi') A.push([TEN.toi, [[q.x, q.y + 1]]], [TEN.toi, [[q.x + 1, q.y + 1]]]); });
+    ds(s).forEach(function (q) { if (q.k === 'wc') { A.push([TEN.wc, [cua(s)]]); } else if (s.cap > 2 && (q.k === 'bep' || q.k === 'rua')) A.push(['Cửa ' + TEN[q.k].toLowerCase(), [[q.x + q.w - 1, q.h]]]); else if (q.k === 'quay') A.push([TEN.quay, [goi(s)]], [TEN.quay, [[q.x + 2, q.y + 1]]]); else if (q.k === 'ghe' || q.k === 'rac' || q.k === 'lao' || q.k === 'kho' || q.k === 'khau') A.push([TEN[q.k], quanh(q)]); else if (q.k === 'cau') A.push([TEN.cau, [[q.x, q.y + 3], [q.x + 1, q.y + 3]]], [TEN.cau, [[q.x + 2, q.y + 1]]]); else if (q.k === 'thang') A.push([TEN.thang, [[q.x, 1], [q.x + 1, 1]]]); else if (q.k === 'toi') A.push([TEN.toi, [[q.x, q.y + 1]]], [TEN.toi, [[q.x + 1, q.y + 1]]]); });
     if (MAU2.kb(s)) A.push(['Quầy bếp mở', MAU2.oRa(s)]); return A;
   }
   function toi(F, A) { return A.some(function (p) { return p[0] >= 0 && p[1] >= 0 && F[p[1] * 32 + p[0]]; }); }
   /* chỗ nào không tới được, '' là thông hết */
-  function ket(s, bo, d) { var g = L().luoi(s, bo, d), F = loang(g, 4, L().C(s).d), i, A = can(s), B = L().T(s).do; if (!F) return 'Lối đi'; for (i = 0; i < A.length; i++) if (!toi(F, A[i][1])) return A[i][0]; for (i = 0; i < B.length; i++) if (B[i].k === 'ban' && i !== bo && !toi(F, L().quanh(B[i]))) return 'Bàn'; return d && d.k === 'ban' && !toi(F, L().quanh(d)) ? 'Bàn' : ''; }
+  function ket(s, bo, d) { var g = L().luoi(s, bo, d), q0 = s.lau2 ? mot(s, 'cau') : null, F = q0 ? loang(g, 2, q0.y + 1) : loang(g, 4, L().C(s).d), i, A = can(s), B = L().T(s).do; if (!F || q0 && g[q0.y + 1][2]) return 'Lối đi'; for (i = 0; i < A.length; i++) if (!toi(F, A[i][1])) return A[i][0]; for (i = 0; i < B.length; i++) if (B[i].k === 'ban' && i !== bo && !toi(F, L().quanh(B[i]))) return 'Bàn'; return d && d.k === 'ban' && !toi(F, L().quanh(d)) ? 'Bàn' : ''; }
   function vung(s) { var Z = {}; ds(s).forEach(function (q) { for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) Z[(q.y + j) * 32 + q.x + i] = q.k; }); return Z; }
   /* kê bàn, chậu cây ở đây được không */
   function dat(s, d, bo) {
     var c = L().C(s), q = L().kich(d), Z = vung(s), i, j, B = L().T(s).do, y0 = d.k === 'ban' ? (s.cap > 2 ? 1 : 3) : s.cap > 2 || d.x >= Math.ceil(L().viTri(s).het) ? 0 : 2; if (d.x < 0 || d.y < y0 || d.x + q[0] > c.w || d.y + q[1] > c.d) return false;
     for (j = 0; j < q[1]; j++) for (i = 0; i < q[0]; i++) if (Z[(d.y + j) * 32 + d.x + i]) return false;
-    for (i = 0; i < B.length; i++) { if (i === bo) continue; j = L().kich(B[i]); if (d.x < B[i].x + j[0] && B[i].x < d.x + q[0] && d.y < B[i].y + j[1] && B[i].y < d.y + q[1]) return false; } return !ket(s, bo, d);
+    for (i = 0; i < B.length; i++) { if (i === bo) continue; j = L().kich(B[i]); /* có thang thì chỗ hẹp cạnh bếp không dồn hai bàn sát nhau */ if (s.cau && d.k === 'ban' && B[i].k === 'ban' && min0(d.y, B[i].y) < 4 && d.x < B[i].x + j[0] && B[i].x < d.x + q[0] && d.y < B[i].y + j[1] + 1 && B[i].y < d.y + q[1] + 1) return false; if (d.x < B[i].x + j[0] && B[i].x < d.x + q[0] && d.y < B[i].y + j[1] && B[i].y < d.y + q[1]) return false; } return !ket(s, bo, d);
   }
 
   /* ---------- dời phòng ---------- */
   function dungYen(s, k) { return false; }
   /* thử đặt phòng k ở ô x, y. Trả '' là được, còn không thì trả lý do. Trục chung thì soi cả các tầng */
   function loi(s, k, x, y) {
-    var ph = s.ph, dg = s.dung, q = KTS(s, k), r = '', T, m; if (!q) return 'Chưa có phòng này'; if (KHU.la(s, k)) return 'Khu này nằm cố định, nới rộng ở mục Nâng cấp'; s.ph = Object.assign({}, DAU[s.cap], ph || {}); s.ph[k] = [x, y];
+    var ph = s.ph, dg = s.dung, q = KTS(s, k), r = '', T, m; if (!q) return 'Chưa có phòng này'; if (KHU.la(s, k) || laLau(k)) return 'Khu này nằm cố định, nới rộng ở mục Nâng cấp'; s.ph = Object.assign({}, DAU[s.cap], ph || {}); s.ph[k] = [x, y];
     T = CHUNG[k] ? s.tang.map(function (t, i) { return i; }).filter(function (i) { return O.TANG[s.tang[i].loai].choi && s.tang[i].do; }) : [dg]; T.some(function (i) { s.dung = i; r = xet(); return !!r; });
     function gan(a, b) { return b.x < a.x + a.w + 2 && b.x + b.w > a.x - 2 && b.y < a.y + a.h + 2; }
     function xet() {
@@ -11464,7 +11468,7 @@ function ketNgay(s) {
   D.nghen = ly || null; D.goiY = goiY(s, D, ly);
 
   if(style(s)===3)s.tuanNay.nha+=80;
-  if(s.pho.life?.upper&&thu(s)>=5){let rent=60*s.pho.life.upper.tang[0].do.filter(q=>q.k==='ban').length;s.xu+=rent;s.tuanNay.thu+=rent;D.tiec=rent;note(s,'Cho thuê tầng tiệc · '+rent+' xu')}
+  if(s.pho.life?.upper&&root.LAU){let cuoi=thu(s)>=5,rent=root.LAU.thu(s,D.khach,cuoi);s.xu+=rent;s.tuanNay.thu+=rent;D.tiec=rent;if(cuoi)note(s,'Cho thuê tầng tiệc · '+rent+' xu')}
   if(s.pho.branches){var profit=PHODAI.toiCN(s);s.xu=Math.max(0,s.xu+profit);s.tuanNay.thu+=profit;D.chiNhanh=profit}
   if(D.khach>=5&&s.ngay===1){s.xu+=80;s.tin.push('Ngày đầu đón đủ 5 khách! Bắp nhận 80 xu.')}
   if(s.ngay<=7||s.ngay%7===0)note(s,'Đón '+D.khach+' khách, thu '+D.thu+' xu. Khách chấm '+D.diem+'/5.',s.lich[t][0]);
@@ -12251,13 +12255,13 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   function dung(s) {
     var v = s.canh, moi = !v || v.cap < s.bac, can = Math.ceil(Q.sucCa(s).ghe / 4), k, p; if (!v) v = s.canh = L.moi(s.hat % 1e6 + 7);
     if (v.cap < s.bac) { v.b = null; while (v.cap < s.bac) { v.xu = 9e6; v.sao = 5; if (!L.lenCap(v)) break; } v.tin = []; CANH.moi(); }
-    v.pha = 'soche'; v.the = null; v.ngay = ngayVe(s.ngay); v.xu = s.xu; v.sao = s.sao; v.nv = []; v.dung = 0; DOT2._chuan(v); can = doiKhu(s, v, can); if (v.cap > 1) XE.dat(v).bac = Math.min(3, s.pho.xe || 0); v.mang = { mo: MANG.mo(s) ? 1 : 0, bac: MANG.bac(s) };
+    if (window.LAU) v.cau = v.cap > 2 ? LAU.bac(s) : 0; v.pha = 'soche'; v.the = null; v.ngay = ngayVe(s.ngay); v.xu = s.xu; v.sao = s.sao; v.nv = []; v.dung = 0; DOT2._chuan(v); can = doiKhu(s, v, can); if (v.cap > 1) XE.dat(v).bac = Math.min(3, s.pho.xe || 0); v.mang = { mo: MANG.mo(s) ? 1 : 0, bac: MANG.bac(s) };
     var r0 = L.T(v).rong || 0, c0 = L.C(v);
     if (v.cap > 2 && (moi || keLai || L.soBan(v) < can)) { while (KHU.vua(v) < can && (v.tang[0].rong || 0) < S.NOI[v.cap].gia.length) v.tang[0].rong = (v.tang[0].rong || 0) + 1; if ((v.tang[0].rong || 0) !== r0) { theoMep(v, c0); PHONG.chuan(v); } } keLai = 0;
     /* đủ ghế cho luật mới: thiếu bàn thì nới đất rồi kê thêm */
     for (k = 0; k < 90 && L.soBan(v) < can; k++) { p = L.choTrong(v, 'ban'); if (p) L.T(v).do.push({ k: 'ban', x: p[0], y: p[1] }); else if ((v.tang[0].rong || 0) < S.NOI[v.cap].gia.length) { v.tang[0].rong = (v.tang[0].rong || 0) + 1; PHONG.chuan(v); KEBAN.ke(v); } else break; }
     if (moi || (L.T(v).rong || 0) !== r0) KHU.xepHang(v) || moi && trai(v);
-    v.coat=s.pho.life?.coat?AO[s.pho.life.coat][1]:'';v.quaHoa=!!s.pho.flowers;v.quaNa=!!s.pho.art;KHUNG.plants(v);KHUNG.plants(s.pho.life?.upper);while(s.pho.doTang?.length)v.pots.push({k:s.pho.doTang.shift(),x:2,y:4});v.kq = s.kieuDang || ''; v.nv = nguoiCua(s, Q.trongCa(s)); M5.A = { s: v }; return v;
+    v.coat=s.pho.life?.coat?AO[s.pho.life.coat][1]:'';v.quaHoa=!!s.pho.flowers;v.quaNa=!!s.pho.art;KHUNG.plants(v);if(window.LAU)LAU.dongBo(s);KHUNG.plants(s.pho.life?.upper);while(s.pho.doTang?.length)v.pots.push({k:s.pho.doTang.shift(),x:2,y:4});v.kq = s.kieuDang || ''; v.nv = nguoiCua(s, Q.trongCa(s)); M5.A = { s: v }; return v;
   }
   function nguoiCua(s, ds) { return ds.map(function (n) { return { id: n.id, ten: n.ten, vai: NHOM[Q.duty(s,n)], moi: n.vai === 'ql' || n.vai === 'truong' ? 1 : 0, mat: n.mat, cap: 1, net: Object.keys(S.NET)[0], suc: 100, vui: 80, goc: 1, kn: 0, ngay: 3, mon: Object.keys(Q.MON), ban: 0, gan: 50 }; }); }
 
@@ -13430,8 +13434,8 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   var clock = 0, NEN = null, HI = { noi: {}, chu: [], hat: [], tim: [], bay: [] }, HON = new WeakMap(), DAU = {}, fb = document.createElement('canvas'), fg = fb.getContext('2d'), IMG = null, COL, DEP, CAO = 406;
   /* máy quay, tính theo khung 360 như bản cũ để các chỗ đang gọi CANH.P vẫn đúng */
   var Q = { x: 168, y: 50, w: 9, d: 7 }, cam = { x: 0, y: 0 }, dich = null;
-  function datQuan(v) { var c = L.C(v); Q.w = c.w; Q.d = c.d; Q.x = 180 - (c.w - c.d) * 6; Q.y = max(40, min(56, 164 - (c.w + c.d) * 6)); cam = gioi(cam.x, cam.y); }
-  function bien() { var r = max(0, (Q.w + Q.d) * 6 - 156) + 14; return [-r, -12, r, max(8, Q.y + (Q.w + Q.d + 3) * 6 - 156)]; }
+  function datQuan(v) { var c = L.C(v); Q.w = c.w; Q.d = c.d; Q.lau = v.lau2 ? 30 : 0; Q.x = 180 - (c.w - c.d) * 6; Q.y = max(40, min(56, 164 - (c.w + c.d) * 6)); cam = gioi(cam.x, cam.y); }
+  function bien() { var r = max(0, (Q.w + Q.d) * 6 - 156) + 14; return [-r, -12, r, max(8, Q.y + (Q.w + Q.d + 3) * 6 - 156 + Q.lau)]; }
   function gioi(x, y) { var b = bien(); return { x: Math.round(max(b[0], min(b[2], x))), y: Math.round(max(b[1], min(b[3], y))) }; }
   function keo(x, y) { var g = gioi(x, y), a = (cam.x - g.x) * 2, b = (cam.y - g.y) * 2; cam = g; [HI.chu, HI.hat, HI.tim, HI.bay].forEach(function (D) { D.forEach(function (p) { p.x += a; p.y += b; }); }); }
   CANH.P = function (x, y, z) { return [Q.x - cam.x + (x - y) * 12, Q.y - cam.y + (x + y) * 6 - (z || 0)]; }; CANH.keo = function (x, y) { dich = null; keo(x, y); }; CANH.toiCho = function (x, y) { dich = gioi(cam.x + x - 180, cam.y + y - 96); }; CANH.keoDuoc = function () { return true; }; Object.defineProperty(CANH, 'cam', { get: function () { return cam; } });
@@ -13451,23 +13455,26 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     var vx = san === 'dat' ? null : D3.SAN[san], thamDo = si === 4;
     var dk = L.T(v).kieu, mMai = cap > 2 && MAI[dk] || '#c8583c', bs = mauBo(v, 'san'), bd = mauBo(v, 'den'), bc = mauBo(v, 'cong') || CONGMAU[MAU2.cong(v)]; D3.khan(mauBo(v, 'ban') || MAUNT[nac(v, 'ban')] || '#e06050'); D3.den(bd ? [bd, '#ffd860'] : null, min(3, (v.nc.den || 0) * 0.35)); if (bs) { sm = bs; san = 'da'; vx = function (u, q) { return mod(u, 1) < 0.03 || mod(q, 1) < 0.03 ? -0.8 : (fl(u) + fl(q)) & 1 ? '#f4ecdc' : 0; }; }
     var KG = window.GOI_MAU && GOI_MAU[v.goi]; if (KG) { if (KG.ban && mauBo(v, 'ban')) D3.khan(KG.ban); tw = KG.tuong; mMai = KG.mai; if (bs && cap > 1 && BODO.SAN[(L.T(v).da || {}).san]) { var mau2 = BODO.SAN[L.T(v).da.san]; vx = function (u, q) { return mau2(u, q, d); }; } }
-    var GD = window.GIAODIEN, SD = GD && GD.dung(v); if (SD) { KG = null; bs = ''; }
+    var GD = window.GIAODIEN, SD = GD && GD.dung(v); DB = D3; if (SD) { KG = null; bs = ''; }
     function nt(k, fn) { var i0 = N.K.length; fn(); if (!SD) doiMau(N, i0, [].concat(GOCMAU[k]), MAUNT[nac(v, k)]); }
     if(v.paint){tw=[null,['#f6d88c','#b75d41','#924436'],['#a7d9ca','#5c9f98','#426881'],['#eab1a1','#b86b74','#773b55']][v.paint];mMai=tw[1]}
     if(v.tile){sm=['','#b65b48','#549e99','#477ba3'][v.tile];vx=function(u,q){let a=abs(mod(u,1)-.5),b=abs(mod(q,1)-.5);return Math.max(a,b)>.47?-.9:a+b<.22||a+b>.8?'#ffe1a8':(fl(u)+fl(q))%2?.25:0}}
-    if (SD) { tw = SD.tuong; mMai = SD.mai[1]; sm = SD.san[1]; vx = GD.san(SD, w, d); thamDo = 0; D3.denVe(GD.denTreo(SD)); }
+    if (SD) { tw = SD.tuong; mMai = SD.mai[1]; sm = SD.san[1]; vx = GD.san(v.lau2 ? Object.assign({}, SD, { tham: null }) : SD, w, d); thamDo = 0; D3.denVe(GD.denTreo(SD)); DB = GDVE.bo(SD, v.gd); }
+    var LA = v.lau2 && window.LAU, iG, iN; if (LA) { if (!SD && !v.tile) { sm = '#c08a50'; vx = D3.SAN.xuong; thamDo = 0; } vx = LA.san(v, vx, SD); }
     /* bãi xe kẻ vạch nằm sát cổng, rộng theo bậc bãi đã mua */
-    var bx = cap > 1 && v.xe && v.xe.bac || 0, oX = [0, 6, 11, 20][bx], bn = Math.floor((d - 6.1) / 0.62) + 1;
+    var bx = !LA && cap > 1 && v.xe && v.xe.bac || 0, oX = [0, 6, 11, 20][bx], bn = Math.floor((d - 6.1) / 0.62) + 1;
     function baiXe(u, q) { if (!bx) return null; var hai = u > w + 3.3, n = hai ? oX - bn : min(oX, bn), a = hai ? u - w - 3.5 : u - w - 0.95, e = d - 5.05 - q, g; if (n < 1 || a < 0 || a > 1.75 || e < -0.05 || e > n * 0.62 + 0.05) return null; g = mod(e, 0.62); return g < 0.05 || g > 0.57 || (hai ? a > 1.69 : a < 0.06) ? bx > 2 ? '#f8d060' : '#fbf4e0' : bx < 2 ? ['#b08c60', nh(fl(u * 9), fl(q * 9)) > 0.85 ? 0.5 : 0] : ['#8c8094', nh(fl(u * 9), fl(q * 9)) > 0.9 ? 0.5 : 0]; }
     /* đất, vỉa hè, đường nhựa, cỏ */
     N.hop((w / 2) * T, (d / 2) * T, -12, 90 * T, 90 * T, 14, '#cbb49a', { kb: 1, v: function (a, e) {
       var u = a / T + w / 2, q = e / T + d / 2, g; if (q > dd + 4.4) { g = q - dd - 4.4; return g < 0.22 ? ['#e8dcc4', mod(u, 1.4) < 0.05 ? -1 : 0.3] : g < 1.6 ? gach(u, q) : co(u, q); } if (q > dd) { g = q - dd; if (g < 0.16) return ['#584c64', -0.6]; if (g > 2.12 && g < 2.3 && mod(u, 2.6) < 1.4) return '#f8e8b8'; return ['#6c6078', nh(fl(u * 11), fl(q * 11)) > 0.93 ? 0.6 : nh(fl(u * 2), fl(q * 2)) > 0.8 ? -0.35 : 0]; }
       g = baiXe(u, q); if (g) return g; if (q > dd - 0.2) return ['#e8dcc4', mod(u, 1.4) < 0.05 ? -1 : 0.4]; if (cap > 1 && u > w + 4.1 && q > 5.2) { g = mod(q - 6.4, 1.16); return u < w + 4.3 || q < 5.4 ? ['#e8dcc4', 0] : u > w + 4.5 && u < w + 6.1 && g < 0.09 ? '#fbf4e0' : ['#8c8094', nh(fl(u * 9), fl(q * 9)) > 0.9 ? 0.5 : 0]; } if (u > xw) return u < xw + 0.2 ? ['#e8dcc4', mod(q, 1.4) < 0.05 ? -1 : 0.3] : co(u, q); if (u < -1.4 || q < -1.4) return ['#a89484', (nh(fl(u * 3), fl(q * 3)) - 0.5)]; return gach(u, q);
     } });
+    iG = N.K.length - 1;
     function gach(u, q) { var r = fl(q * 2), a = u * 1.6 + (r & 1) * 0.5; if (mod(q * 2, 1) < 0.09 || mod(a, 1) < 0.06) return [SD ? SD.le[3] : '#a89080', -0.2]; var z = nh(fl(a), r); return [z > 0.72 ? SD ? SD.le[0] : '#dcc4a4' : z < 0.18 ? SD ? SD.le[2] : '#bca08c' : SD ? SD.le[1] : '#cfb698', (z - 0.5) * 0.5]; }
     function co(u, q) { var z = nh(fl(u * 9), fl(q * 9)), k = nh(fl(u * 1.7), fl(q * 1.7)); return z > 0.985 ? '#f8d858' : z > 0.972 ? '#f898b0' : ['#78b050', (z > 0.78 ? 0.8 : z < 0.2 ? -0.7 : 0) + (k > 0.6 ? 0.3 : 0)]; }
     /* nền quán: bệ cao hơn vỉa hè một chút */
     N.dat(-0.05 * T, -0.05 * T, -5, (w + 0.1) * T, (d + 0.1) * T, 5, sm, { kb: 1, v: function (a, e, z, nx, ny, nz) { if (nz < 0.5) return ['#a87c60', mod((abs(nx) > 0.5 ? e : a) / 12, 1) < 0.1 ? -1 : 0]; var u = a / T + w / 2, q = e / T + d / 2; if (u < 0.12 || q < 0.12 || u > w - 0.14 || q > d - 0.14) return cap < 2 ? ['#a87c60', 0.2] : tw[2]; if (thamDo && q > 2 && abs(u - 5.5) < 0.9) return abs(u - 5.5) > 0.72 ? '#f0c050' : '#c83c40'; return vx ? vx(u, q) : D3.SAN.dat(u, q); } });
+    iN = N.K.length;
     /* hàng xóm phía sau */
     var M = ['#e8a878', '#8cc4c0', '#f0d08c', '#d88c8c', '#a8c088', '#c8a8d0', '#f4e0c0'], CH = ['#3c7c70', '#7c4c70', '#486ca0', '#a05440'], u0 = -1.2, k = 0;
     for (x = -2; x < w + 6; k++) { var rg = 2.5 + nh(k, 3) * 1.2; D3.nha(N, 0, x, u0 - (k % 3 === 1 ? 0.3 : 0), rg, 3, 84 + fl(nh(k, 1) * 3) * 26, M[(k * 2 + cap) % 7], { chop: CH[k % 4], bc: k % 2, bang: k % 3 === 2, den: DEN, mai: k % 2 ? '#b8503c' : '#c8683c' }); x += rg + 0.12; }
@@ -13478,9 +13485,10 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     /* cột đèn đường */
     [[w + (bx ? 3.4 : 3.1), 2.4], [w + (bx ? 3.4 : 3.1), cap < 2 ? d - 0.4 : 5.6], [3, dd + 5.4], [11, dd + 5.4]].forEach(function (q) { var X = q[0] * T, Y = q[1] * T; N.tru(X, Y, -5, 4.4, 5, '#3c4c5c'); N.tru(X, Y, 0, 1.7, 62, '#3c4c5c'); N.trung(X, Y, 68, 6, 6, 6.6, '#ffe8a0', { sang: 5.2 }); N.tru(X, Y, 73, 6.4, 3, '#3c4c5c', { r2: 1.6 }); DEN.push([q[0], q[1], 66, 54, 0]); });
     if (bx) { N.hop((w + 0.75) * T, (d - 4.75) * T, 16, 1.6, 1.6, 44, '#54688c'); N.hop((w + 0.75) * T, (d - 4.75) * T + 1, 40, 15, 2, 15, '#2c60b8', { v: function (a, e, z) { var x = a + 7.5, y = 7.5 - z; return x > 4.6 && x < 7 && y > 2.6 && y < 12.6 || x >= 7 && x < 11 && (y > 2.6 && y < 4.6 || y > 6.8 && y < 8.8) || x > 9.4 && x < 11.4 && y > 3.6 && y < 7.8 ? '#ffffff' : 0; } }); }
+    if (LA) { LA.chim(N, iG, iN, DEN, H); LA.matTien(N, v, w, d, H, tw, mMai, DEN); }
     if (cap > 1) tuongNha(); else quanCoc();
-    if (KG && window.GOI_VE) GOI_VE(N, b, v, { w: w, d: d, H: H, cap: cap, het: V.het, oq: cap > 1 && oQuay(v) });
-    if (window.BAI_VE) BAI_VE(N, b, v, { w: w, d: d, bx: bx, oX: oX, bn: bn });
+    if (KG && !LA && window.GOI_VE) GOI_VE(N, b, v, { w: w, d: d, H: H, cap: cap, het: V.het, oq: cap > 1 && oQuay(v) });
+    if (!LA && window.BAI_VE) BAI_VE(N, b, v, { w: w, d: d, bx: bx, oX: oX, bn: bn });
     function tuongNha() {
       var vachD = SD && [GD.vach(SD, 0, H), GD.vach(SD, 1, H)];
       function vach(doc) { return function (a, e, z) { var t = doc ? e : a, h = z + H / 2; if (SD) return vachD[doc](a, e, z); if (h < 22) { var g = mod(t / 8.5, 1), r = mod(h / 7.2, 1); return [tw[1], g < 0.1 || r < 0.13 ? -0.9 : nh(fl(t / 8.5), fl(h / 7.2)) > 0.82 ? 0.6 : 0]; } if (h < 24.6) return tw[2]; if (h > H - 3.4) return tw[2]; var n = DO4.hoa(tieuTuong(v), t + 900, h); if (n !== null) return n; n = nh(fl(t / 7 + 90), fl(h / 5)); return n > 0.94 ? -0.45 : n < 0.05 ? 0.4 : 0; }; }
@@ -13488,14 +13496,15 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       /* mái hiên ngói quay vào trong, chừa mỏng để không che quán */
       if (SD) { GDVE.mai(N, SD.mai, w, d, H); GD.cot(SD, N, w, d, H); } else { D3.mai(N, 0, -0.35, w + 0.5, 0.34, 0.7, H, 13, mMai, { kb: 1 }); D3.mai(N, 1, -0.35, d + 0.5, 0.34, 0.7, H, 13, mMai, { kb: 1, l: 0.8 }); N.ong([-0.3 * T, -0.34 * T, H + 14], [(w + 0.2) * T, -0.34 * T, H + 14], 3, '#e07850'); N.ong([-0.34 * T, -0.3 * T, H + 14], [-0.34 * T, (d + 0.2) * T, H + 14], 3, '#e07850'); }
       for (x = 0; x <= w; x += w / Math.round(w / 3.4)) b(N, x - (x ? 0.1 : 0), 0, 0, 0.14, 0.09, H, tw[2]); for (y = 0; y <= d; y += d / Math.round(d / 3.4)) b(N, 0, y - (y ? 0.1 : 0), 0, 0.09, 0.14, H, tw[2]);
-      var ban0 = PHONG.ds(v).filter(function (q) { return q.k === 'wc' || q.k === 'rua' || q.k === 'bep' || q.k === 'kho' || q.k === 'toi'; }), coX = function (a) { return !(a < V.het + 0.8 && cap < 3) && !ban0.some(function (q) { return q.y < 1 && a > q.x - 0.7 && a < q.x + q.w + 0.7; }); }, coY = function (a) { return !ban0.some(function (q) { return q.x < 1 && a > q.y - 0.7 && a < q.y + q.h + 0.7; }); };
+      var ban0 = PHONG.ds(v).filter(function (q) { return q.k === 'wc' || q.k === 'rua' || q.k === 'bep' || q.k === 'kho' || q.k === 'toi' || q.k === 'cau' || q.k === 'sk' || q.k === 'bar'; }), coX = function (a) { return !(a < V.het + 0.8 && cap < 3) && !ban0.some(function (q) { return q.y < 1 && a > q.x - 0.7 && a < q.x + q.w + 0.7; }); }, coY = function (a) { return !ban0.some(function (q) { return q.x < 1 && a > q.y - 0.7 && a < q.y + q.h + 0.7; }); };
       for (x = 1.7, i = 0; x < w - 0.6; x += w / Math.round(w / 3.4), i++) if (coX(x)) SD ? GD.cuaTranh(SD, N, 0, x, i + 1) : D3.cuaSo(N, 0, x, 0, 30, 0.8, 27, i % 2 === 0, '#3c9484', '#fff0d0');
       for (y = 1.7, i = 0; y < d - 0.6; y += d / Math.round(d / 3.4), i++) if (coY(y)) { if (SD) GD.cuaTranh(SD, N, 1, y, i); else if (i % 2) D3.cuaSo(N, 1, y, 0, 30, 0.8, 27, true, '#3c9484', '#fff0d0'); else { b(N, 0.02, y - 0.62, 34, 0.08, 1.24, 24, '#6c4030'); b(N, 0.08, y - 0.54, 36.4, 0.05, 1.08, 19, '#345448', { v: function (a, e, z) { return z > 5 && z < 7 && abs(e) < 11 ? '#f8d868' : abs(mod(z + 20, 4.4) - 2) < 0.7 && z < 3 && e < 13 - nh(fl(z / 4.4), 2) * 9 && e > -14 ? '#f0ecdc' : 0; } }); } }
       /* dãy đèn lồng dưới mái */
       for (x = 1; x < w; x += 1.7) { i = Math.round(x / 1.7); D3.long(N, x * T, 0.5 * T, H - 12 + (i % 2) * 3, ['#f05040', '#f8b838', '#f07898'][i % 3], 6); DEN.push([x, 0.5, H - 12, 34, 1]); } for (y = 2; y < d; y += 1.9) { i = Math.round(y / 1.9); D3.long(N, 0.5 * T, y * T, H - 12 + (i % 2) * 3, ['#f8b838', '#f05040', '#58b8a8'][i % 3], 6); DEN.push([0.5, y, H - 12, 34, 1]); }
+      if (LA) { LA.lanCan(N, v, w, d, H, tw, DEN); return; }
       /* mép trước: bồn hoa thấp, chừa lối vào */
       var HO = ['#f06080', '#f8c848', '#f898b8', '#ffffff', '#b878e0'], BO = '#b8684c'; if (SD) { BO = SD.bon[0]; HO = [1, 2, 3, 1, 2].map(function (i) { return SD.bon[i]; }); } function bon1(a, e, l, doc) { if (doc) b(N, a, e, -2, 0.34, l, 13, BO, gb(1)); else b(N, a, e, -2, l, 0.34, 13, BO, gb(0)); for (var j = 0.25; j < l; j += 0.42) { D3.bui(N, doc ? a + 0.17 : a + j, doc ? e + j : e + 0.17, 13, 5.4, '#4ca050'); var r = nh(j * 7, a + e); N.trung((doc ? a + 0.17 : a + j) * T + 3, (doc ? e + j : e + 0.17) * T + 3, 18 + r * 3, 2.5, 2.5, 2.3, HO[fl(r * 5)]); } } function gb(k0) { return { v: function (a, e, z) { var t = k0 ? e : a, r = fl((z + 30) / 4.6); return mod((z + 30) / 4.6, 1) < 0.2 || mod(t / 10 + (r & 1) * 0.5, 1) < 0.1 ? -0.9 : z > 5 ? 0.6 : 0; } }; }
-      var qm = window.QUAYMANG(v); if (qm) { bon1(0, d - 0.1, 1.2, 0); for (x = 3.6; x < w - 0.8; x += 3) bon1(x, d - 0.1, min(2.5, w - 0.3 - x), 0); var iM = N.K.length; veMang(qm); if (SD) GD.doi(N, iM, GD.mang(SD)); } else for (x = 0; x < w - 0.8; x += 3) bon1(x, d - 0.1, min(2.5, w - 0.3 - x), 0); for (y = PHONG.ds(v).some(function (q) { return q.k === 'wc' && q.x + q.w >= w - 1; }) ? 3.3 : 0.6; y < d - 5.4; y += 3) bon1(w - 0.1, y, min(2.5, d - 5.3 - y), 1); bon1(w - 0.1, d - 1.5, 1.2, 1);
+      var qm = window.QUAYMANG(v); if (qm) { bon1(0, d - 0.1, 1.2, 0); for (x = 3.6; x < w - 0.8; x += 3) bon1(x, d - 0.1, min(2.5, w - 0.3 - x), 0); if (SD) DB.quayMang(N, qm, d, DEN); else veMang(qm); } else for (x = 0; x < w - 0.8; x += 3) bon1(x, d - 0.1, min(2.5, w - 0.3 - x), 0); for (y = PHONG.ds(v).some(function (q) { return q.k === 'wc' && q.x + q.w >= w - 1; }) ? 3.3 : 0.6; y < d - 5.4; y += 3) bon1(w - 0.1, y, min(2.5, d - 5.3 - y), 1); bon1(w - 0.1, d - 1.5, 1.2, 1);
       /* cổng chào có biển bắp */
       if (SD) { var iG = N.K.length; GDVE.cong(N, w, d, SD.cong); GD.doi(N, iG, { '#f08858': SD.cong[3] }); } else {
       [[w + 0.05, d - 4.3], [w + 0.05, d - 1.9]].forEach(function (q) { b(N, q[0] - 0.1, q[1] - 0.1, -4, 0.22, 0.22, 74, bc || '#8c4434'); b(N, q[0] - 0.17, q[1] - 0.17, -4, 0.36, 0.36, 12, '#c8b8a8'); });
@@ -13525,14 +13534,14 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       D3.cay(N, w+.95, 0.7, 58, 30, '#4c9c50', '#e88848'); b(N, 0.03, 3.3, 14, 0.06, 1.5, 22, '#345448', { v: function (a, e, z) { return abs(e) > 23 || abs(z) > 9 ? '#8c5438' : z > 3 && z < 5 && abs(e) < 13 ? '#f8d868' : z < 1 && abs(mod(z + 20, 4) - 2) < 0.7 && abs(e) < 16 ? '#f0ecdc' : 0; } });
     }
     /* bếp và các chỗ làm */
-    if (cap < 3) { nt('bep', function () { D3.loBep(N, V.x.lo, 0.04); D3.thot(N, V.x.thot, 0.04); }); if (V.x.chau !== undefined) nt('chau', function () { D3.bon(N, V.x.chau, 0.04, 1.5, 0.95); }); D3.tuLanh(N, V.x.tu, 0.04); nt('quay', function () { D3.quayBan(N, V.quay, 2, 4); }); if (cap > 1) nt('hut', function () { D3.hutMui(N, V.x.lo, 0); }); }
-    if (cap > 2) { nt('bep', function () { D3.loBep(N, V.x.lo, 0.04); D3.thot(N, V.x.thot, 0.04); }); D3.tuLanh(N, V.x.tu, 0.04); nt('hut', function () { D3.hutMui(N, V.x.lo, 0); }); }
-    var iK = N.K.length; KHU.ve(N, D3, v, { nt: nt, mauRua: function (i0) { if (!SD) doiMau(N, i0, [GOCMAU.chau], MAUNT[nac(v, 'chau')]); }, wc: nac(v, 'wc') ? [MAUNT[nac(v, 'wc')], '#f4ecdc', tw[2]] : tw, mai: mMai }); if (SD) GD.doi(N, iK, GD.bep(SD));
+    if (cap < 3) { nt('bep', function () { DB.loBep(N, V.x.lo, 0.04); DB.thot(N, V.x.thot, 0.04); }); if (V.x.chau !== undefined) nt('chau', function () { D3.bon(N, V.x.chau, 0.04, 1.5, 0.95); }); DB.tuLanh(N, V.x.tu, 0.04); nt('quay', function () { D3.quayBan(N, V.quay, 2, 4); }); if (cap > 1) nt('hut', function () { DB.hutMui(N, V.x.lo, 0); }); }
+    if (cap > 2 && !LA) { nt('bep', function () { DB.loBep(N, V.x.lo, 0.04); DB.thot(N, V.x.thot, 0.04); }); DB.tuLanh(N, V.x.tu, 0.04); nt('hut', function () { DB.hutMui(N, V.x.lo, 0); }); }
+    var iK = N.K.length; if (LA) LA.ve2(N, v, w, d, H, DEN); else if (v.cau && window.LAU) LAU.ve1(N, v, H, DEN); iK = N.K.length; if (!LA) KHU.ve(N, DB, v, { nt: nt, mauRua: function (i0) { if (!SD) doiMau(N, i0, [GOCMAU.chau], MAUNT[nac(v, 'chau')]); }, wc: nac(v, 'wc') ? [MAUNT[nac(v, 'wc')], '#f4ecdc', tw[2]] : tw, mai: mMai }); if (SD) GD.doi(N, iK, GD.bep(SD));
     PHONG.ds(v).forEach(function (q) { var i0 = N.K.length; if (q.k === 'rua') { if (cap < 3) { D3.bon(N, q.x + 0.03, q.y + 0.1, 0.95, 1); D3.tuBep(N, q.x + 0.03, q.y + 1.1, 0.95, 1.8, '#70a8b8', '#e4ecf0'); for (i = 0; i < 6; i++) { N.tru((q.x + 0.5) * T, (q.y + 1.55) * T, 26 + i * 2, 8, 1.2, i & 1 ? '#a8d4f0' : '#ffffff'); if (i < 4) N.tru((q.x + 0.5) * T, (q.y + 2.35) * T, 26 + i * 2.4, 6, 2, i & 1 ? '#f0b8a0' : '#ffffff', { r2: 7.6 }); } b(N, q.x + 1.05, q.y + 0.2, 0, 0.8, 0.8, 12, '#4890c8', { v: function (a, e, z) { return z > 5 && abs(a) < 11 && abs(e) < 11 ? '#a8e0f4' : 0; } }); } }
       else if (q.k === 'wc') ; else if (q.k === 'wc0') D3.phongVS(N, q.x, q.y, q.w, q.h, nac(v, 'wc') ? [MAUNT[nac(v, 'wc')], '#f4ecdc', tw[2]] : tw); else if (q.k === 'quay') { var oq = oQuay(v); D3.leTan(N, oq.x, oq.y, oq.thang); if (SD) GD.doi(N, i0, GD.quay(SD)); else doiMau(N, i0, ['#a85c3c'], MAUNT[nac(v, 'quay')]); } else if (q.k === 'rac') D3.thungRac(N, q.x, q.y); else if (q.k === 'lao') D3.xeLau(N, q.x, q.y); else if (q.k === 'kho') { for (i = 0; i < 3; i++) b(N, q.x + i * 0.95, q.y + 0.1, 0, 0.85, 0.8, 22 + i % 2 * 12, '#d8a868', { v: function (a, e, z) { return abs(a) < 2 || abs(e) < 2 ? '#c08848' : 0; } }); } else if (q.k === 'toi' || q.k === 'thang') b(N, q.x, q.y, 0, q.w, q.h, 60, '#b8c4d0', { v: function (a, e, z) { return abs(a) < 0.8 ? -1.4 : 0; } }); if (q.k === 'rua') doiMau(N, i0, [GOCMAU.chau], MAUNT[nac(v, 'chau')]); if (q.k === 'rac') doiMau(N, i0, [GOCMAU.rac], MAUNT[nac(v, 'rac')]); });
     /* bàn ghế và đồ bày */
     
-    if(v.quaNa){
+    if(v.quaNa&&!LA){
       var gift=new K.Nhom();
       gift.hop(0,0,0,27,3,22,'#834031');
       gift.hop(0,2,0,23,1,18,'#fff0b0');
@@ -13553,8 +13562,8 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     for (x = 2.6; x < w; x += 4.4) for (y = 3.4; y < d; y += 4.2) DEN.push([x, y, 50, 0, 3]);
     D3.den(null, 0); D3.denVe(null); /* khung nhìn: gốc quán nằm ở (gx, gy) của ảnh nền */
     var z0 = bien(), g0 = [Q.x * 2, Q.y * 2], X0 = z0[0] * 2 - 124, X1 = z0[2] * 2 + 844, Y0 = z0[1] * 2 - 4, Y1 = z0[3] * 2 + 414;
-    var F = new K.Khung(X1 - X0, Y1 - Y0, g0[0] - X0, g0[1] - Y0); K.veNhom(F, N); K.xong(F, { bong: K.bong(N, [-4 * T, (w + 8) * T, -4 * T, (d + 9) * T, -5, 150]), khe: 2.2 }); sangLen(F.c); F.n = demMau(F, DEN);
-    LOIDI.dung(N.K, w, d, cap);
+    var F = new K.Khung(X1 - X0, Y1 - Y0, g0[0] - X0, g0[1] - Y0); K.veNhom(F, N); K.xong(F, { bong: K.bong(N, [-4 * T, (w + 8) * T, -4 * T, (d + 9) * T, LA ? -LA.dz(H) - 5 : -5, 150]), khe: 2.2 }); sangLen(F.c); F.n = demMau(F, DEN);
+    if (!LA) LOIDI.dung(N.K, w, d, cap);
     return { F: F, den: DEN, cu: CU, w: w, d: d, cap: cap, kb: kb };
   }
   var LUT = new Uint8Array(256); for (var li = 0; li < 256; li++) LUT[li] = Math.round(255 * Math.pow(li / 255, 0.84)); function sangLen(C) { for (var i = 0; i < C.length; i++) { var q = C[i]; if (q) C[i] = (255 << 24 | LUT[q >> 16 & 255] << 16 | LUT[q >> 8 & 255] << 8 | LUT[q & 255]) >>> 0; } }
@@ -13573,7 +13582,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       hang: function (j) { return [1.9 - j % 4 * 0.75, c.d + 0.5 + (j >> 2) * 0.6]; }, lay: function (j) { return [2.7 + j % 3 * 0.55, c.d + 0.55 + (j % 3 ? 0.35 : 0) + (j > 2 ? 0.5 : 0)]; },
       dung: function (j) { return n ? [4.3 + j % 5 * 0.85, c.d + 1.05] : [4 + j % 5 * 0.75, c.d + 0.5]; } };
   };
-  function khoa(v) { var t = L.T(v), c = L.C(v), u = v.up || {}; return JSON.stringify(['q6', v.khuK, v.goi, v.gd && v.gd.k + v.gd.b, u.mai, u.cam, u.ve, v.mang && v.cap > 1 ? v.mang.mo * 10 + v.mang.bac : 0, v.xe && v.xe.bac || 0, v.cap, c.w, c.d, t.do,v.tile,v.paint, v.quaHoa,v.quaNa,t.treo, t.bep, t.quay, v.ph, tieuSan(v), tieuTuong(v), kieuBan(v), t.da, t.kieu, v.nc.den, v.nc.bien, MAU2.cong(v), ['ban', 'quay', 'bep', 'chau', 'hut', 'wc', 'rac'].map(function (k) { return nac(v, k); })]); }
+  function khoa(v) { var t = L.T(v), c = L.C(v), u = v.up || {}; return JSON.stringify(['q6', v.lau2 || 0, v.cau || 0, v.khuK, v.goi, v.gd && v.gd.k + v.gd.b, u.mai, u.cam, u.ve, v.mang && v.cap > 1 ? v.mang.mo * 10 + v.mang.bac : 0, v.xe && v.xe.bac || 0, v.cap, c.w, c.d, t.do,v.tile,v.paint, v.quaHoa,v.quaNa,t.treo, t.bep, t.quay, v.ph, tieuSan(v), tieuTuong(v), kieuBan(v), t.da, t.kieu, v.nc.den, v.nc.bien, MAU2.cong(v), ['ban', 'quay', 'bep', 'chau', 'hut', 'wc', 'rac'].map(function (k) { return nac(v, k); })]); }
 
   /* ---------- dán hình theo độ sâu ---------- */
   function dan(s, x, y, dep, e) { /* x, y: điểm chân trên màn; dep: độ sâu của điểm chân */
@@ -13635,7 +13644,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   /* ---------- vẽ một khung hình ---------- */
   var LX2 = 0, luc0 = 0;
   function ve(g, v, o) {
-    o = o || {}; if (window.GIAODIEN) GIAODIEN.datCanh(v); var k = khoa(v), VW = o.vw || 720, dy = o.dy || 0, x, y, i, F, t = performance.now(), dt = min(0.1, (t - luc0) / 1000), s = v.b, C, BB = [], NV = [], KH = []; luc0 = t; if (window.__mqDung) dt = 1 / 30; clock += dt; LX2 = o.lx || 0; datQuan(v); if (!NEN || NEN.k !== k) { NEN = dungNen(v); NEN.k = k; } F = NEN.F;
+    o = o || {}; if (window.GIAODIEN) GIAODIEN.datCanh(v); var k = khoa(v), VW = o.vw || 720, dy = o.dy || 0, x, y, i, F, t = performance.now(), dt = min(0.1, (t - luc0) / 1000), s = v.b, C, BB = [], NV = [], KH = []; luc0 = t; if (window.__mqDung) dt = 1 / 30; clock += dt; LX2 = o.lx || 0; datQuan(v); layNen(v, k); F = NEN.F;
     var p0 = P(0, 0); DEMN = dem(v, s); nap(NEN, VW, Math.round(F.ox - p0[0] - LX2), Math.round(F.oy - p0[1]));
     NEN.cu.forEach(function (q) { var z = biaCu(q.k); if (!z) return; if (q.tx !== undefined) { var p = P(q.tx, q.ty, q.tz); dan(z, p[0] + LX2, p[1] + z.h / 2, daoSau(q.tx, q.ty, q.tz) - 8); } else dat(z, q.x + 0.5, q.y + 0.5, 0, 10, 5); });
     if (s) {
@@ -13656,7 +13665,8 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       s.ban.forEach(function (B) { var M = B.k && B.k.mon || [], q = KEBAN.dia(B.lon, B.cho); if (B.tt === 'an') M.forEach(function (m) { dat(mon(m.mon), B.x + q[0], B.y + q[1], 21, 0); }); else if ((B.tt === 'ban' || B.tt === 'wc' || B.tt === 'tien') && (M.length || B.tt === 'ban')) dat(dau('diaban', function (N) { N.tru(0, 0, 0, 7, 1.2, '#f0ece4', { r2: 8 }); N.trung(1, 1, 1.6, 3, 2, 0.8, '#c89868'); }), B.x + q[0], B.y + q[1], 21, 0); });
       for (i = 0; i < min(6, s.phieu.filter(function (p) { return p.tt === 'xong'; }).length); i++) { var pm = s.phieu.filter(function (p) { return p.tt === 'xong'; })[i]; var hm = pm.mang ? tuiMang() : mon(pm.mon); if (NEN.cap < 3) dat(hm, 2.75 + i * 0.32, 2.45, 24, 0); else dat(hm, 0.75 + i * 0.5, 3.83, 28, 0); }
       var mq = window.QUAYMANG(v), DM = mq && window.DIEN && DIEN.D && DIEN.D.v === v && DIEN.D.c.mang; if (DM) DM.ds.filter(function (o) { return o.tt === 'ke'; }).slice(0, 4).forEach(function (o, j) { dat(tuiMang(), mq.x + 0.35 + j * 0.4, v.mang && L.C(v).d + 0.02, 27, 0); });
-    } else { nghi(v, dt, o); }
+      if (v.cau && window.LAU) LAU.leo({ nguoi: nguoi, dt: dt, clock: clock }, v, s);
+    } else if (v.lau2 && window.LAU) LAU.doi({ nguoi: nguoi, dat: dat, mon: mon, dt: dt, clock: clock }, v); else { nghi(v, dt, o); }
     khoi(v); hoiChao(); fg.putImageData(IMG, 0, 0); anhSang(v, s); hatVe(fg);
     g.imageSmoothingEnabled = false; g.drawImage(fb, -LX2, dy); BB.forEach(function (z) { bongBong(g, z[0], z[1], s, dy); }); if (s) s.doi.forEach(function (q) { var k = q.ng[0]; if (k.px && q.con < q.max * 0.6) cho(g, k.px - LX2, k.py + dy - 4, q.con / q.max); }); chuVe(g, s, dy);
   }
@@ -13760,7 +13770,8 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   var dangCu = CANH.dangNV, BIEN = {}; CANH.dangNV = function (n) { var o = dangCu(n), k; if (n.vai !== 'chay' || !(n.mat % 3)) return o; k = o.id + 'k' + n.mat % 3; if (!BIEN[k] || BIEN[k].goc !== o) { BIEN[k] = Object.assign({}, o, { id: k, goc: o, non: undefined, kieu: n.mat % 3 === 1 ? 'dai' : 'ngan', toc: n.mat % 2 ? '#3a2440' : '#7c4830' }); } return BIEN[k]; };
 
   /* dựng sẵn nền và lưới đi trước khi người bước vào */
-  function sanSang(v) { var k = khoa(v); datQuan(v); if (!NEN || NEN.k !== k) { NEN = dungNen(v); NEN.k = k; } }
+  var KHO2 = [null, null]; function layNen(v, k) { var i = v.lau2 ? 1 : 0; if (!NEN) KHO2 = [null, null]; if (!KHO2[i] || KHO2[i].k !== k) { KHO2[i] = dungNen(v); KHO2[i].k = k; } NEN = KHO2[i]; }
+  function sanSang(v) { var k = khoa(v); datQuan(v); layNen(v, k); }
   window.CANH3 = { sanSang: sanSang, icon: icon, khungBong: khung, MAI: MAI, CONGMAU: CONGMAU, moDau: moDau, mon: mon, mauNT: MAUNT, doiMau: doiMau,  ve: ve, P: P, dungNen: dungNen, moi: function () { NEN = null; }, dau: dau, xuHinh: xuHinh, quang: quang, khung: khung, get nen() { return NEN; }, get clock() { return clock; } };
 })();
 </script>
@@ -14638,6 +14649,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   function arrange(){
     A.hitRoom=itemAt;edit={pick:null,drag:null,items:[],undo:[]};A.man='layout';CANH.moi()
   }
+  K.keDo=function(tren){arrange();if(tren&&life(A.s).upper)edit.up=true};
   function remember(){
     let s=A.s;edit.undo.push(JSON.stringify([currentRoom(),s.xu,s.tuanNay.dep||0,s.tongDep||0]));
     if(edit.undo.length>16)edit.undo.shift()
@@ -14701,7 +14713,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       UI.tron(g,cx-11,cy-11,22,22,8,'#492842');UI.tron(g,cx-8,cy-8,16,16,6,key===edit.pick?'#ffbd35':'#5fbf92');
       N.txt(room?'P':'+',cx,cy-8,'#ffffff','c',1.15)
     }
-    t.do.forEach((q,i)=>mark(q,i,false));PHONG.ds(v).forEach(q=>mark(q,-1,true));
+    t.do.forEach((q,i)=>mark(q,i,false));PHONG.ds(v).forEach(q=>/^(cau|sk|bar)$/.test(q.k)||mark(q,-1,true));
     let p=edit.items.find(p=>p.key===edit.pick),d=edit.drag;
     if(d?.moved){let {X,Y,ok}=dest(d.p,N.mouse.x,N.mouse.y);outline(X,Y,d.p.w,d.p.h,ok?'#8afa88':'#ff6858')}
     N.vung(0,50,720,298,()=>{let {x,y}=N.mouse,a=itemAt(x,y);if(a)edit.pick=a.key===edit.pick?null:a.key;else if(p)dropItem(p,x,y)},{im:1,keo:!p});
@@ -14714,9 +14726,9 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     N.button(220,354,112,43,'Lát sàn','wood',()=>{remember();v.tile=((v.tile||0)+1)%4});
     N.button(337,354,108,43,'Sơn tường','wood',()=>{remember();v.paint=((v.paint||0)+1)%4},{s:1.05});
     if(!edit.up)N.button(450,354,110,43,'Mua đồ','gold',()=>{backHome();A.man='dep';DEP.h.chon=DEP.h.xem=null});
-    else N.button(450,354,110,43,'Tầng tiệc','gold',()=>K.bao('Cuối tuần · 60 xu mỗi bàn mỗi ngày'),{s:1.02});
+    else N.button(450,354,110,43,'Nâng thang','gold',()=>A.hop={k:'thang'},{s:1.02});
     storage(v,p);if(s.bac>=3)N.button(8,54,135,37,edit.up?'Về tầng 1':s.pho.life?.upper?'Lên tầng 2':'Xây tầng 2','blue',floorSwitch,{s:1.06});
-    N.button(565,354,147,43,price?'Nới · '+so(price):'Đã nới hết','green',()=>{if(s.xu<price)return K.bao('Chưa đủ xu');remember();v.xu=s.xu;if(LUAT.noi(v,0)){Q.samDep(s,price);CANH.moi();edit.pick=null}},{off:!price,s:1.12})
+    N.button(565,354,147,43,edit.up?'Rộng theo tầng 1':price?'Nới · '+so(price):'Đã nới hết','green',()=>{if(s.xu<price)return K.bao('Chưa đủ xu');remember();v.xu=s.xu;if(LUAT.noi(v,0)){Q.samDep(s,price);CANH.moi();edit.pick=null}},{off:edit.up||!price,s:edit.up?.95:1.12})
   };
 
 
@@ -14781,20 +14793,9 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     let s=A.s,l=life(s);
     function switchTo(){edit={up:!edit.up,items:[],pick:null,undo:[]};CANH.moi();A.hop=null;K.luu()}
     if(l.upper)return switchTo();
-    if(s.bac<3)return K.bao('Lên bậc 3 để xây tầng tiệc');
-    if(s.xu<9000)return K.bao('Cần 9.000 xu để xây tầng tiệc');
-    A.hop={k:'floorBuild',build:()=>{
-      if(!Q.samDep(s,9000))return;
-      let v=l.upper=JSON.parse(JSON.stringify(s.canh));v.tile=2;v.paint=2;v.b=null;v.nv=[];
-      Q.note(s,'Xây tầng tiệc · 9.000 xu');switchTo()
-    }}
+    if(s.bac<3)return K.bao('Lên bậc 3 để xây tầng 2');
+    A.hop={k:'floorBuild'}
   }
-  K.HOP.floorBuild=function(h,close){
-    let y=K.bang(460,216,'XÂY TẦNG TIỆC');
-    N.box(147,y+42,426,96,'paper');
-    ['Chi phí xây và kê sẵn bàn ghế · 9.000 xu','Cho thuê trọn tầng mỗi cuối tuần.','Thu 60 xu mỗi bàn vào thứ Bảy và Chủ nhật.'].forEach((t,i)=>N.muc(t,360,y+53+26*i,'#70364a','c',1.13,404));
-    N.button(151,y+151,200,47,'Để sau','wood',close);N.button(366,y+151,200,47,'Xây tầng','green',h.build)
-  };
 
 
   function openReport(){A.hop={k:'ket',tab:0,page:0,idx:0}}
@@ -14915,7 +14916,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       line(0,'Bán món · gồm boa '+so(d.boa),so(d.thu)+' xu',ok);
       line(1,'Giá vốn món bán / hao hụt',so(d.cost||0)+' / '+so(d.bo)+' xu',red);
       line(2,'Lương tạm tính / chi phí quán',so(d.payroll||0)+' / '+so(d.fixed||0)+' xu',red);
-      line(3,'Tầng tiệc và chi nhánh',so((d.tiec||0)+(d.chiNhanh||0))+' xu',ok);
+      line(3,'Tầng 2 và chi nhánh',so((d.tiec||0)+(d.chiNhanh||0))+' xu',ok);
       line(4,'Lãi vận hành ước tính',d.margin==null?'Ca cũ':so(d.margin)+' xu',d.margin<0?red:ok);
       line(5,'Ví lúc mở và đóng ca',d.end==null?'Chưa ghi nhận':so(d.start)+'  /  '+so(d.end)+' xu');
       dailyText('Nhập hàng '+so(d.von)+' xu. Lãi chưa gồm thưởng, đầu tư và chi ngoài ca.',80,y+277,555,red,1)
@@ -18653,6 +18654,147 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
 })();
 </script>
 <script>
+/* ==================== giaodien-bep.js: bếp, nhà vệ sinh, quầy mang về theo giao diện ==================== */
+/* Giữ nguyên chỗ đứng và kích thước của đồ gốc trong do3.js, chỉ thay dáng và màu. Bảng DO ghi kiểu của từng giao diện. */
+(function () {
+  var K = KHOI, D = DO3, V = GDVE, T = K.T, b = D.b, nh = D.nh, mod = D.mod, pi = Math.PI, fl = Math.floor, abs = Math.abs, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, hyp = Math.hypot, VA = '#f0c050', TR = '#fbf6ec';
+  /* [kiểu lò, ba món trên lò, kiểu chụp khói, màu mặt bếp, kiểu mái quầy] */
+  var DO = {
+    viet: [['dat', 'dat', 'am', 'dat', 'go', '#c8785c', 'tranh'], ['dat', 'dong', 'xung', 'dat', 'ngoi', '#e8d8b8', 'ngoi'], ['gang', 'dong', 'dong', 'am', 'dong', '#f8f4ec', 'bat']],
+    trung: [['dat', 'xung', 'am', 'chao', 'ngoi', '#b8b0a4', 'ngoi'], ['chao', 'xung', 'chao', 'xung', 'ngoi', '#5c2028', 'ngoi'], ['chao', 'dong', 'xung', 'chao', 'ngoi', '#f4f0e4', 'ngoi']],
+    nhat: [['than', 'gang', 'xien', 'am', 'go', '#98704c', 'noren'], ['than', 'am', 'xien', 'dat', 'go', '#f0e0c4', 'noren'], ['than', 'gang', 'xien', 'am', 'dong', '#a82c34', 'noren']],
+    hue: [['dat', 'dat', 'dong', 'am', 'ngoi', '#c8785c', 'ngoi'], ['chao', 'dong', 'xung', 'dat', 'ngoi', '#f0e4d0', 'ngoi'], ['chao', 'dong', 'xung', 'dong', 'ngoi', '#f8ecd0', 'ngoi']],
+    anh: [['gang', 'dong', 'gang', 'am', 'dong', '#5c4038', 'bat'], ['gang', 'men', 'men', 'am', 'trang', '#ffffff', 'bat'], ['gang', 'dong', 'dong', 'am', 'dong', '#f4f0e8', 'bat']],
+    han: [['dat', 'gang', 'dat', 'gang', 'go', '#c8b8a4', 'ngoi'], ['dat', 'gang', 'dat', 'am', 'ngoi', '#d8ccb8', 'ngoi'], ['chao', 'dong', 'dat', 'dong', 'ngoi', '#e8ece4', 'ngoi']],
+    thai: [['dat', 'dat', 'xung', 'chao', 'go', '#b87c50', 'tranh'], ['dat', 'dong', 'xung', 'dat', 'go', '#e8d4b8', 'thai'], ['chao', 'dong', 'xung', 'dong', 'ngoi', '#f8f0dc', 'thai']],
+    phap: [['gang', 'dong', 'gang', 'dong', 'dong', '#f4f0e8', 'bat'], ['gang', 'men', 'dong', 'men', 'trang', '#f8ecd4', 'bat'], ['gang', 'dong', 'dong', 'dong', 'dong', '#fbf8f0', 'bat']],
+    hylap: [['trang', 'dat', 'men', 'dat', 'trang', '#f0ece0', 'gian'], ['trang', 'men', 'dat', 'men', 'trang', '#ffffff', 'gian'], ['trang', 'dong', 'dat', 'dong', 'trang', '#fbf8f0', 'da']],
+    arap: [['dat', 'tajine', 'am', 'dat', 'trang', '#e0b888', 'leu'], ['men', 'tajine', 'am', 'tajine', 'men', '#f8e8d0', 'leu'], ['men', 'tajine', 'am', 'dong', 'men', '#f8f4ec', 'leu']]
+  };
+  function tron(a, c, t) { var x = parseInt(a.slice(1), 16), y = parseInt(c.slice(1), 16), r = 0, i, p; for (i = 16; i >= 0; i -= 8) { p = x >> i & 255; r = r * 256 + Math.round(p + ((y >> i & 255) - p) * t); } return '#' + (r + 16777216).toString(16).slice(1); }
+
+  /* hoa văn một cánh: u ngang, z dọc tính từ giữa cánh, rộng W cao H, n là màu nhấn. Dùng chung cho tủ, tủ lạnh, quầy và cửa */
+  function canh(k, u, z, W, H, n) {
+    var a = abs(u), e = abs(z), w = W / 2 - 1.5, h = H / 2 - 1.5, m, r, y; if (a > w + 0.9 || e > h + 0.9) return -1.1; if (a > w || e > h) return 0.4;
+    if (k === 'song') return mod(u + 41, 3.6) < 1.4 ? 0.5 : -1.2;
+    if (k === 'chop') return a < 0.6 ? 0.5 : mod(z + 40, 2.8) < 1.1 ? -1.1 : 0.3;
+    if (k === 'hoi') { m = max(a / w, e / h); return abs(m - 0.74) < 0.1 || abs(m - 0.3) < 0.12 && !(u > 0 && e < h * 0.18) || m > 0.3 && m < 0.74 && (a < 0.6 || e < 0.6) ? n : -0.5; }
+    if (k === 'tron') { r = hyp(u, z); m = min(w, h) * 0.82; return abs(r - m) < 0.8 ? n : r < m ? abs(mod(u + 42, 4) - 2) < 0.5 || abs(mod(z + 42, 4) - 2) < 0.5 ? n : '#f4e4c0' : 0; }
+    if (k === 'shoji') return mod(u + w + 0.1, (2 * w + 1) / 3) < 1 && a < w - 0.5 || mod(z + h + 0.1, 6.4) < 1 && e < h - 0.5 ? 0 : '#fff0d0';
+    if (k === 'vom' || k === 'nhon') { m = w - 0.8; y = z - (h - m * (k === 'nhon' ? 1.25 : 1) - 0.8); r = y < 0 ? a - m : k === 'nhon' ? a - m * (1 - Math.pow(y / m / 1.25, 1.5)) : hyp(a, y) - m; return abs(r) < 0.75 ? n : r < 0 ? k === 'nhon' ? (abs(mod(u + 40, 4) - 2) + abs(mod(z + 40, 4) - 2) < 1.1 ? n : -0.7) : a < 0.5 ? 0.6 : -0.6 : 0; }
+    /* rem: ô gỗ nổi viền vàng */
+    m = max(a - w, e - h); return abs(m + 1.8) < 0.55 ? n : hyp(u, z * 0.8) < 1.5 ? n : m < -2.4 ? 0.35 : 0;
+  }
+  function sao(t, h, S) { return V.OP.sao(t + 900, h + 900, S.opM && S.op === 'sao' ? S.opM : S.quay[1], S.opK || S.kb[1]); }
+  function bo(S, k, bac) {
+    var d = DO[k][bac], kc = S.cua[0].replace('0', ''), q = S.quay, mat = d[5], R = Object.assign({}, D), sq = S.rua || [S.kb[0], S.kb[1]], men = d[0] === 'men';
+    function mau(c) { return c === '#70a8b8' ? sq[1] === mat ? q[0] : sq[1] : q[0]; }
+    /* ---------- tủ bếp: cánh theo kiểu cửa của quán ---------- */
+    function tu(N, x, y, w, dd, c, m, o) {
+      var L = w * T, n = max(1, Math.round(w / 0.78)), W = L / n, nn = mau(c) === q[1] ? VA : q[1];
+      b(N, x, y, 0, w, dd, 23, mau(c), { v: function (a, e, z, p) { if (z < -9.4) return ['#4c3848', 0]; if (abs(p) > 0.5) { var W1 = dd * T; return canh(kc, e, z - 0.8, W1, 19, nn); } if (men) return z > 9.6 || z < -7.6 ? [q[1], 0] : sao(a, z, S); var u = mod(a + L / 2, W) - W / 2; return z > 9.4 ? 0.5 : canh(kc, u, z, W - 0.6, 18, nn); } });
+      b(N, x - 0.03, y, 23, w + 0.06, dd + 0.05, 3, mat, { v: function (a, e, z, p, g, r) { return abs(r) < 0.5 ? abs(z) < 0.5 && nn !== mat ? [nn, -0.2] : 0 : sin(a * 0.4 + sin(e * 0.3) * 2) > 0.95 ? -0.5 : 0; } });
+    }
+    /* ---------- nồi niêu ---------- */
+    function noi(N, x, y, z, k, r) {
+      var i, c; if (k === 'dong') { D.noi(N, x, y, z, r, 11, '#d08448', '#f0c070'); return; } if (k === 'gang') { D.noi(N, x, y, z, r, 9, '#3c3848', '#585464'); return; } if (k === 'men') { D.noi(N, x, y, z, r, 10, S.kb[2], TR); return; }
+      if (k === 'dat') { N.tru(x, y, z, r * 0.74, 5, '#a85838', { r2: r }); N.tru(x, y, z + 5, r, 4.4, '#b86840', { r2: r * 0.8 }); N.trung(x, y, z + 9.6, r * 0.84, r * 0.84, 2.6, '#8c4830'); N.trung(x, y, z + 12.4, 1.8, 1.8, 1.6, '#d89060'); return; }
+      if (k === 'xung') { for (i = 0; i < 3; i++) { N.tru(x, y, z + i * 5, r, 4.6, '#d8b070', { v: function (a, e, g) { return abs(g) > 1.6 ? -1 : 0; } }); } N.trung(x, y, z + 15, r * 0.96, r * 0.96, 3.4, '#e8c88c', { v: function (a, e) { return mod(a + 30, 3) < 1 || mod(e + 30, 3) < 1 ? -0.6 : 0; } }); N.trung(x, y, z + 18.6, 1.6, 1.6, 1.5, '#8c5c38'); return; }
+      if (k === 'tajine') { N.tru(x, y, z, r * 0.8, 4, S.quay[0], { r2: r * 1.05 }); N.tru(x, y, z + 4, r, 1.4, VA); N.tru(x, y, z + 5.4, r * 0.94, 13, S.kb[2], { r2: 2, v: function (a, e, g) { return abs(g - 1) < 0.9 || abs(g + 4) < 0.7 ? [TR, 0] : 0; } }); N.trung(x, y, z + 19.6, 2.8, 2.8, 2.2, VA); return; }
+      if (k === 'am') { c = d[0] === 'than' ? '#44404c' : bac === 2 ? '#e8b048' : d[0] === 'men' ? '#d8dce4' : '#c87c48'; N.trung(x, y, z + 6, r * 0.9, r * 0.9, 6, c); N.tru(x, y, z + 11, 3.6, 1.6, c); N.trung(x, y, z + 13.6, 1.6, 1.6, 1.5, VA); N.ong([x + r * 0.7, y + 2, z + 6], [x + r * 1.35, y + 4, z + 12], 1.5, c); for (i = 0; i < 4; i++) { var g0 = pi * i / 4, g1 = pi * (i + 1) / 4; N.ong([x + cos(g0) * 6, y, z + 10 + sin(g0) * 8], [x + cos(g1) * 6, y, z + 10 + sin(g1) * 8], 0.9, '#6c4838'); } return; }
+      if (k === 'xien') { b(N, x / T - 0.32, y / T - 0.26, z, 0.64, 0.52, 3, '#4c4450'); b(N, x / T - 0.28, y / T - 0.22, z + 2.4, 0.56, 0.44, 1, '#f07030', { sang: 3.8, v: function (a, e) { return mod(a + 30, 3) < 0.9 ? '#3c3440' : nh(fl(a), fl(e)) > 0.6 ? '#ffc850' : 0; } }); for (i = -1; i < 2; i++) { N.ong([x + i * 6, y - 9, z + 5.6], [x + i * 6, y + 11, z + 5.6], 0.6, '#f0d8a0'); for (c = -1; c < 2; c++) N.trung(x + i * 6, y + c * 5, z + 6, 2.2, 2.2, 1.9, c ? '#b86030' : '#70a848'); } return; }
+      N.tru(x, y, z, r * 0.6, 4.4, '#4c4858', { r2: r * 1.1 }); N.tru(x, y, z + 3.4, r * 0.95, 0.8, '#f0c050'); N.trung(x - 2, y + 2, z + 5, 2, 2, 1.4, '#e85040'); N.trung(x + 3, y - 1, z + 5, 2, 2, 1.4, '#68b048'); N.ong([x + 8, y + 2, z + 4], [x + 14, y + 10, z + 5], 1.2, '#8c5438');
+    }
+    /* ---------- lò: ba họng lửa đúng chỗ ba bếp cũ ---------- */
+    R.loBep = function (N, x, y) {
+      var kl = d[0], c = kl === 'dat' ? k === 'viet' || k === 'hue' ? '#c07850' : k === 'arap' ? '#d8a070' : '#b89878' : kl === 'gang' ? bac === 1 && k !== 'viet' ? tron(S.kb[2], '#ffffff', 0.35) : bac === 2 && k !== 'viet' ? q[0] : '#3c3a48' : kl === 'than' ? bac === 1 ? '#a87850' : '#4c3838' : kl === 'trang' ? '#f4f0e8' : q[0], n = q[1] === TR ? VA : q[1], P = [0.55, 1.2, 1.85], i;
+      b(N, x, y, 0, 2.3, 0.95, 24, c, { v: function (a, e, z, p) {
+        if (z < -10.4) return ['#4c3848', 0]; if (abs(p) > 0.5) return kl === 'dat' ? mod(z + 30, 5) < 0.9 ? -0.9 : 0 : 0; var j, u, r;
+        if (kl === 'gang') { if (z > 8 && z < 10) return [VA, 0]; for (j = 0; j < 2; j++) { u = a + (j ? -19 : 19) * 1; if (abs(u) < 16 && z > -8.4 && z < 6) { r = max(abs(u) - 16, abs(z + 1.2) - 7.2); return r > -1 ? -1.1 : abs(r + 2) < 0.5 ? [VA, -0.3] : abs(u) < 8 && abs(z + 1) < 3 ? [abs(u) < 7 && abs(z + 1) < 2 ? '#f89038' : VA, 0] : abs(z - 4) < 0.7 && abs(u) < 10 ? [VA, 0.4] : 0; } } return 0; }
+        for (j = 0; j < 3; j++) { u = a - (P[j] - 1.15) * T; if (kl === 'chao' || kl === 'than') r = kl === 'than' ? max(abs(u) - 7, abs(z + 1) - 4) : hyp(u, z + 1) - 6.6; else r = z < -2 ? abs(u) - 6.4 : hyp(u, z + 2) - 6.4; if (r < 0 && z > -9) return z < -4 + nh(fl(u / 2), j) * 5 ? ['#ffb040', 0.5] : r < -3 ? ['#e86028', 0] : ['#6c2c28', 0]; if (r < 1.5 && z > -9) return [kl === 'dat' ? '#8c5038' : n, 0]; }
+        if (z > 9) return kl === 'dat' ? 0.5 : [n, 0]; if (kl === 'men') return sao(a, z, S); if (kl === 'dat') { j = fl((z + 40) / 4.4); return mod(z + 40, 4.4) < 0.7 || mod(a / 9 + (j & 1) * 0.5, 1) < 0.08 ? -0.8 : (nh(fl(a / 9 + (j & 1) * 0.5), j) - 0.5) * 0.6; } return kl === 'than' ? mod(a + 40, 8) < 0.8 ? -0.9 : 0 : kl === 'trang' && abs(z - 6.8) < 0.8 ? [S.kb[2], 0] : 0; } });
+      b(N, x - 0.03, y, 24, 2.36, 1, 2.4, kl === 'gang' ? '#34323e' : kl === 'dat' ? tron(c, '#fff0d8', 0.3) : mat); P.forEach(function (q0, j) { N.tru((x + q0) * T, (y + 0.47) * T, 26.2, 7.4, 1, '#3c3440'); N.tru((x + q0) * T, (y + 0.47) * T, 26.6, 6.2, 1.4, '#f07030', { sang: 3.6 }); noi(N, (x + q0) * T, (y + 0.47) * T, 27.8, d[1 + j], j === 1 ? 8 : 8.8); });
+      if (kl === 'gang') { N.ong([(x + 0.1) * T, (y + 1.04) * T, 21.6], [(x + 2.2) * T, (y + 1.04) * T, 21.6], 0.9, VA); for (i = 0; i < 3; i++) N.ong([(x + 0.3 + i * 0.85) * T, (y + 0.95) * T, 21.6], [(x + 0.3 + i * 0.85) * T, (y + 1.04) * T, 21.6], 0.7, VA); }
+    };
+    /* ---------- chụp khói ---------- */
+    R.hutMui = function (N, x, y) {
+      var kh = d[4], c = kh === 'dong' ? '#d08c50' : kh === 'go' ? tron(q[0], '#d0a070', 0.25) : kh === 'men' ? S.kb[1] : kh === 'ngoi' ? S.tuong[0] : '#fbf6ee', n = kh === 'trang' ? S.kb[2] : VA, i, w;
+      if (kh === 'ngoi') { b(N, x + 0.1, y, 61, 2.1, 0.5, 9, S.tuong[2]); D.mai(N, 0, x - 0.02, 2.34, y + 0.92, 0.9, 64, 13, S.mai[0] === 'tranh' ? '#a85438' : S.mai[1]); [0, 1].forEach(function (s) { N.ong([(x + (s ? 2.3 : 0)) * T, (y + 0.92) * T, 64], [(x + (s ? 2.42 : -0.12)) * T, (y + 1) * T, 68], 1.5, S.mai[2]); }); b(N, x + 0.14, y + 0.66, 58, 2.02, 0.08, 5, S.diem ? S.diem[2] : S.tuong[2], { v: function (a, e, z) { return abs(z) > 1.6 || mod(a + 60, 6) < 2.6 ? [n, 0] : 0; } }); }
+      else { b(N, x + 0.06, y, 60, 2.18, 0.86, 5, c, { v: function (a, e, z, p) { return abs(z) > 1.4 ? [n, 0] : kh === 'men' ? sao(abs(p) > 0.5 ? e : a, z * 1.6, S) : kh === 'dong' && mod(a + 60, 7) < 1 ? 0.9 : 0; } }); for (i = 0; i < 6; i++) { w = kh === 'trang' || kh === 'men' ? 2 * Math.sqrt(1 - Math.pow(i / 6.6, 2)) : 2 - i * 0.2; b(N, x + 1.15 - w / 2, y, 65 + i * 2.4, w, 0.78 - i * 0.05, 2.6, c, kh === 'go' ? { v: function (a) { return mod(a + 60, 7) < 0.9 ? -1 : 0; } } : kh === 'dong' ? { v: function (a) { return abs(a + 8) < 2 ? 0.9 : 0; } } : undefined); } }
+      b(N, x + 0.8, y, 76, 0.7, 0.45, 15, kh === 'ngoi' || kh === 'go' ? '#b87860' : c, { v: function (a, e, z) { return z > 5 ? [n, 0] : kh === 'ngoi' || kh === 'go' ? mod(z + 20, 4) < 0.7 ? -0.9 : 0 : 0; } });
+    };
+    /* ---------- bàn thớt ---------- */
+    R.thot = function (N, x, y) {
+      tu(N, x, y, 1.5, 0.95, '#d89858'); var X = function (u) { return (x + u) * T; }, Y = function (u) { return (y + u) * T; }, i;
+      if (k === 'viet' || k === 'hue' || k === 'trung' || k === 'thai') { N.tru(X(0.5), Y(0.47), 26, 9.4, 4, '#c08850', { v: function (a, e) { return mod(hyp(a, e), 2.6) < 0.7 ? -0.7 : 0; } }); b(N, x + 0.36, y + 0.4, 30, 0.34, 0.07, 1, '#d8e0e8'); } else b(N, x + 0.2, y + 0.2, 26, 0.75, 0.55, 2.2, k === 'hylap' || k === 'phap' && bac > 1 ? '#e0c090' : '#c08850', { r: 0.8 });
+      var A = { nhat: ['#f08868', '#fff4e8', '#58a050'], han: ['#d84838', '#f0e0a8', '#68a850'], arap: ['#f0a030', '#c84838', '#78a848'], hylap: ['#78a848', '#4c3c68', '#f8f4ec'], phap: ['#e8b868', '#c83c48', '#78b048'], anh: ['#e8b070', '#f0d060', '#c85040'] }[k] || ['#58b050', '#e84838', '#f0d048'];
+      N.trung(X(0.42), Y(0.42), 31, 4.6, 3.2, 2.8, A[0]); N.trung(X(0.64), Y(0.56), 30.4, 2.6, 2.6, 2.3, A[1]); N.trung(X(0.34), Y(0.64), 29.8, 2.2, 2.2, 1.9, A[2]);
+      N.tru(X(1.16), Y(0.47), 26, 5.4, 4, S.bon[0], { r2: 8.6 }); for (i = 0; i < 5; i++) N.trung(X(1.16) + cos(i * 1.26) * 4.4, Y(0.47) + sin(i * 1.26) * 4.4, 31.4, 3, 3, 2.7, A[i % 3]); N.trung(X(1.16), Y(0.47), 33.4, 2.8, 2.8, 2.5, A[0]);
+    };
+    /* ---------- tủ lạnh nguỵ trang thành tủ của từng nước ---------- */
+    R.tuLanh = function (N, x, y) {
+      var c = S.kb[1] === mat ? q[0] : S.kb[1], n = c === q[1] ? TR : q[1]; b(N, x, y, 0, 0.85, 0.9, 57, c, { r: 1.4, v: function (a, e, z, p) { var u = abs(p) > 0.5 ? e : a, W = (abs(p) > 0.5 ? 0.9 : 0.85) * T - 2; if (abs(z - 6) < 0.9) return -1.6; if (z < -25.6) return ['#4c3848', 0]; if (abs(p) < 0.5 && a > 7.4 && a < 9.2 && abs(z - 6) > 2.6 && abs(z - 6) < 10) return [VA, 0.6]; return z > 6 ? canh(kc, u, z - 17.4, W, 20, n) : canh(kc, u, z + 10.2, W, 30, n); } });
+      b(N, x - 0.04, y - 0.02, 57, 0.93, 0.98, 2.6, n); N.tru((x + 0.42) * T, (y + 0.45) * T, 59.6, 5, 5, S.bon[0], { r2: 7.4 }); N.tru((x + 0.42) * T, (y + 0.45) * T, 64.6, 7.4, 4, S.bon[0], { r2: 4.4 }); N.tru((x + 0.42) * T, (y + 0.45) * T, 68.6, 4, 1.6, VA);
+    };
+    R.tuBep = tu;
+
+    /* ---------- nhà vệ sinh: tường như trong quán, cửa theo kiểu cửa của quán ---------- */
+    R.veWC = function (N, c, n) {
+      var H = 48, y = c.y, v0 = GIAODIEN.vach(S, 0, H), v1 = GIAODIEN.vach(S, 1, H), kd = kc === 'shoji' || kc === 'rem' || kc === 'chop' || kc === 'vom' || kc === 'nhon' || kc === 'hoi' || kc === 'tron' ? kc : 'song', cd = q[0], kh = S.tuong[2] === cd ? q[1] : S.tuong[2], nn = q[1] === kh ? VA : q[1], rom = S.mai[0] === 'tranh' ? { v: function (a, e) { return mod(e + 90, 9) < 1.2 ? -1.1 : (nh(fl(a / 1.6), fl(e / 9)) - 0.5) * 1.5; } } : undefined;
+      b(N, c.x, y, 0, c.w - 0.02, 1.86, H, S.tuong[0], { v: function (a, e, z, p, g, r) { return abs(r) > 0.5 ? 0 : abs(p) > 0.5 ? v1(a, e, z) : v0(a, e, z); } }); D.mai(N, 0, c.x - 0.12, c.w + 0.24, y + 2.12, 2.1, H, 17, S.mai[1], rom);
+      N.ong([(c.x - 0.12) * T, (y + 2.14) * T, H], [(c.x + c.w + 0.12) * T, (y + 2.14) * T, H], 1.5, S.mai[2]); N.ong([(c.x - 0.1) * T, (y + 0.06) * T, H + 17], [(c.x + c.w + 0.1) * T, (y + 0.06) * T, H + 17], 2, S.mai[2]);
+      [0, 1, 2, 3].slice(0, n).forEach(function (k0) {
+        var a = c.x + c.w * (k0 + 0.5) / n - 0.01, nu = k0 % 2, bien = nu ? '#e06088' : '#3c80c8', i; b(N, a - 0.42, y + 1.84, 0, 0.84, 0.08, 43, kh); b(N, a - 0.46, y + 1.84, 42, 0.92, 0.14, 2.6, nn);
+        b(N, a - 0.33, y + 1.88, 0, 0.66, 0.09, 40, cd, { v: function (u, e, z) { if (z > 8.4) { var r = hyp(u, z - 14); return r < 4.8 ? r > 3.9 ? [TR, 0] : hyp(u, z - 16.2) < 1.2 || z < 15 && z > 11 && abs(u) < (nu ? 0.8 + (15 - z) * 0.5 : 1.5) ? [TR, 0] : [bien, 0] : max(abs(u) - 9.6, abs(z - 14) - 5) > -0.7 ? -1 : 0.3; } if (u > 7 && u < 9 && abs(z + 1) < 2.4) return [VA, 0.5]; return canh(kd, u, z + 5.6, 21, 27, nn); } });
+        if (kc === 'shoji') for (i = 0; i < 2; i++) b(N, a - 0.34 + i * 0.35, y + 2, 30 - i, 0.33, 0.03, 11, bien, { v: function (u, e, z) { return z < -3.8 ? [TR, 0] : 0; } });
+      });
+    };
+
+    /* ---------- mái quầy mang về ---------- */
+    var m1 = S.kb[2], m2 = tron(S.kb[0], '#ffffff', 0.3), km = d[6], vien = S.mai[2] === S.mai[1] ? VA : S.mai[2];
+    function soc(a) { return fl((a + 900) / 8) & 1; }
+    /* diềm rủ trước mái: a dọc theo quầy, lệch pha l để sọc khớp mái */
+    function diem(N, x, w, y, z) {
+      var cao = km === 'noren' ? 12 : km === 'bat' || km === 'leu' ? 7 : 5, v;
+      if (km === 'bat') v = function (a, e, g) { var u = mod(a + 900, 8) - 4; if (g < -0.5 && hyp(u, g + 0.5) > 3.9) return false; return g > 2.4 && bac > 1 ? [VA, 0] : g < -0.5 && hyp(u, g + 0.5) > 3 && bac ? [VA, 0] : [soc(a) ? m1 : m2, 0]; };
+      else if (km === 'leu') v = function (a, e, g) { var u = abs(mod(a + 900, 9) - 4.5), t = 4.6 - (3.5 - g) * 0.62; if (u > t) return false; return g > 2 || u > t - 1.1 ? [VA, 0] : [fl((a + 900) / 9) & 1 ? m1 : q[0], 0]; };
+      else if (km === 'noren') v = function (a, e, g) { var W = w * T / max(2, Math.round(w * T / 17)), u = mod(a + w * T / 2, W) - W / 2; if (abs(u) > W / 2 - 0.5 && g < 3) return false; return g > 4.6 ? [S.tuong[2], 0] : abs(hyp(u, g + 0.6) - 3) < 0.8 || hyp(u, g + 0.6) < 1 ? [TR, 0] : 0; };
+      else if (km === 'tranh') v = function (a, e, g) { return g < -2.4 + nh(fl(a / 1.5), 7) * 3.4 ? false : (nh(fl(a / 1.5), 2) - 0.5) * 1.6; };
+      else if (km === 'gian') v = function (a, e, g) { return abs(g) > 1.6 ? 0.5 : 0; };
+      else v = S.diem && V.DIEM[S.diem[0]] ? function (a, e, g) { return V.DIEM[S.diem[0]](a + 900, (g + cao / 2) * 11 / cao, S.diem.slice(1)) || 0; } : function (a, e, g) { return abs(g) > 1.6 ? [VA, -0.2] : mod(a + 60, 7) < 3 ? [vien, 0] : 0; };
+      b(N, x, y, z - cao, w, 0.05, cao, km === 'tranh' ? S.mai[1] : km === 'gian' ? '#fbf8f0' : km === 'noren' ? m1 : S.tuong[2], { v: v });
+      if (km === 'gian') for (var i = 0; i < w * 3.4; i++) { var r = nh(i, x), t = (x + (i + 0.5) / 3.4) * T; N.trung(t, y * T + 1 + r * 3, z - 1 - r * 7, 4.4, 3.4, 3.4, '#58a050'); N.trung(t + 2, y * T + 4 + r * 2, z - 2 - r * 8, 2.8, 2.4, 2.4, i % 3 ? S.bon[1] : S.bon[2]); }
+    }
+    function maiQuay(N, x, w, day, z) {
+      var s, i; if (km === 'bat' || km === 'leu') { D.mai(N, 0, x, w, day, 0.9, z, 12, m2, { v: function (a, e, g) { return km === 'leu' ? mod(e + 90, 11) < 1.6 ? [VA, 0] : [fl((a + 900) / 9) & 1 ? m1 : q[0], 0] : [soc(a) ? m1 : m2, 0]; } }); if (bac > 1 || km === 'leu') [0, 1].forEach(function (j) { N.trung((x + j * w) * T, (day - 0.9) * T, z + 14, 2.6, 2.6, 3, VA); N.trung((x + j * w) * T, day * T, z + 1, 2, 2, 2.2, VA); }); }
+      else if (km === 'gian') { for (i = 0; i < 5; i++) b(N, x, day - 0.86 + i * 0.2, z + 2, w, 0.08, 2, '#fbf8f0'); for (i = 0; i < 4; i++) b(N, x + 0.06 + i * (w - 0.2) / 3, day - 0.96, z, 0.09, 1.04, 2.4, S.kb[2]); for (i = 0; i < 9; i++) { s = nh(i, 3); N.trung((x + 0.1 + i * w / 9) * T, (day - 0.75 + s * 0.6) * T, z + 6, 6, 5, 3.4, '#58a050'); N.trung((x + 0.16 + i * w / 9) * T, (day - 0.6 + s * 0.6) * T, z + 8.4, 3.6, 3.4, 2.6, i % 3 ? S.bon[1] : S.bon[2]); } }
+      else if (km === 'da') { b(N, x, day - 0.8, z, w, 0.84, 4, '#fbf8f0', { v: function (a, e, g, p) { return abs(g) < 1.1 && mod((abs(p) > 0.5 ? e : a) + 60, 6) < 3.4 ? [S.kb[2], 0] : 0; } }); [0, 1, 2, 3, 4, 5].forEach(function (i) { b(N, x + i * w / 13, day - 0.76, z + 4 + i * 2, w * (1 - i * 2 / 13), 0.78 - i * 0.02, 2.2, '#fbf8f0', { v: function (a, e, g, p) { return abs(a) > w * T * (0.5 - i / 13) - 2.4 ? [VA, 0] : 0; } }); }); N.trung((x + w / 2) * T, (day + 0.02) * T, z + 8, 3.4, 1.4, 3.4, VA); N.trung((x + w / 2) * T, (day - 0.4) * T, z + 18, 2.4, 2.4, 3, VA); }
+      else { D.mai(N, 0, x - 0.04, w + 0.08, day, 0.92, z, 13, S.mai[1], km === 'tranh' ? { v: function (a, e) { return mod(e + 90, 8) < 1.1 ? -1.1 : (nh(fl(a / 1.6), fl(e / 8)) - 0.5) * 1.5; } } : undefined); N.ong([(x - 0.06) * T, (day - 0.9) * T, z + 14], [(x + w + 0.06) * T, (day - 0.9) * T, z + 14], km === 'tranh' ? 3.2 : 2.2, vien);
+        if (km === 'thai') { D.mai(N, 0, x + 0.3, w - 0.6, day - 0.36, 0.54, z + 9, 11, vien); [0, 1].forEach(function (j) { var X = (x + j * w) * T, g = j ? 1 : -1; N.ong([X, (day - 0.9) * T, z + 14], [X + g * 3, (day - 0.9) * T, z + 23], 1.6, VA); N.ong([X + g * 3, (day - 0.9) * T, z + 23], [X + g * 1, (day - 0.9) * T, z + 28], 1, VA); N.ong([X, day * T, z], [X + g * 3, (day + 0.06) * T, z + 7], 1.3, VA); }); }
+        else if (km !== 'tranh') [0, 1].forEach(function (j) { var X = (x + j * w) * T, g = j ? 1 : -1; N.ong([X, (day - 0.9) * T, z + 14], [X, day * T, z + 1], 1.5, vien); N.ong([X, day * T, z + 1], [X + g * 4, (day + 0.1) * T, z + 5], 1.4, vien); N.ong([X, (day - 0.9) * T, z + 14], [X + g * 3, (day - 0.9) * T, z + 19], 1.7, vien); }); }
+      diem(N, x + 0.02, w - 0.04, day - 0.01, z + 1);
+    }
+    /* cột chân đế nhỏ, mũ cột màu nhấn */
+    function cot(N, x, y, z, h) { var X = (x + 0.05) * T, Y = (y + 0.05) * T, c = km === 'gian' || km === 'da' ? '#fbf8f0' : S.tuong[2], n = km === 'da' ? VA : q[1] === c ? VA : q[1]; N.tru(X, Y, z, 1.7, h, km === 'tranh' ? '#a89448' : c); N.tru(X, Y, z, 2.6, 2.4, n); N.tru(X, Y, z + h - 3, 2, 3, n, { r2: 2.8 }); }
+    R.quayMang = function (N, qm, d0, DEN) {
+      var x0 = qm.x, n = min(14, qm.ghe.length), xa = qm.xs + 0.12, xb = qm.xs + n * qm.buoc + 0.24, go = S.ghe[1] && /^#/.test(S.ghe[1]) ? S.ghe[1] : q[0], i, j, x, nn = q[1];
+      b(N, x0, d0 - 0.3, 0, 1.8, 0.62, 24, q[0], { v: function (a, e, z, p) { if (z < -9) return [S.tuong[2], -0.5]; if (abs(p) > 0.5) return canh(kc, e, z, 0.62 * T, 20, nn); if (men) return z > 8.6 ? [nn, 0] : sao(a, z, S); var W = 1.8 * T / 3, u = mod(a + 0.9 * T, W) - W / 2; return z > 9.6 ? [nn, 0] : canh(kc, u, z + 0.2, W - 0.4, 18.6, nn); } }); b(N, x0 - 0.06, d0 - 0.36, 24, 1.92, 0.76, 2.4, q[2] === q[0] ? mat : q[2]);
+      [x0, x0 + 1.7].forEach(function (u) { cot(N, u, d0 + 0.2, 26, 28); }); maiQuay(N, x0 - 0.16, 2.12, d0 + 0.56, 53); DEN.push([x0 + 0.9, d0 + 0.3, 50, 40, 1]); if (!n) return;
+      for (j = 0; j < n; j += 4) (function (j) { var a = qm.xs + j * qm.buoc + 0.16, r = min(4, n - j) * qm.buoc - 0.06, ch = S.tuong[2]; b(N, a, d0 + 0.4, 8, r, 0.44, 2.6, go, { v: function (u, e) { return mod(e + 30, 4) < 0.8 ? -0.8 : 0; } }); b(N, a + 0.04, d0 + 0.42, 10.6, r - 0.08, 0.38, 1.4, m1, { v: function (u, e) { return abs(e) > 4.6 || mod(u + 60, 14) < 1 ? [nn, 0] : 0; } }); b(N, a, d0 + 0.3, 14, r, 0.08, 10, go, { v: function (u, e, z) { return canh(kc, mod(u + r * T / 2, r * T / 4) - r * T / 8, z, r * T / 4, 10, nn); } }); [a + 0.08, a + r - 0.16].forEach(function (u) { b(N, u, d0 + 0.34, -4, 0.1, 0.44, 12, ch); b(N, u, d0 + 0.3, 8, 0.08, 0.08, 14, ch); }); })(j);
+      if (qm.bac < 2) return; var kinh = qm.bac > 2, H1 = 60, s0 = xa - 0.14, l = xb - s0, t, buoc = l / Math.round(l / 2.9);
+      /* mái nan thưa để vẫn nhìn thấy bàn phía sau */
+      for (x = s0; x <= xb + 0.01; x += buoc) { cot(N, x - 0.04, d0 + 0.28, -4, H1 + 4); cot(N, x - 0.04, d0 + 1.5, -4, H1 + 4); }
+      b(N, s0, d0 + 0.26, H1, l + 0.1, 0.1, 3, S.tuong[2]); b(N, s0, d0 + 1.5, H1, l + 0.1, 0.1, 3, S.tuong[2]); for (x = s0 + 0.2, t = 0; x < xb; x += 0.5, t++) b(N, x, d0 + 0.2, H1 + 3, 0.16, 1.48, 1.6, km === 'tranh' || km === 'ngoi' || km === 'thai' || km === 'noren' ? t & 1 ? S.mai[1] : vien : km === 'gian' || km === 'da' ? t & 1 ? '#fbf8f0' : S.kb[2] : t & 1 ? m2 : m1);
+      if (km !== 'noren') diem(N, s0, l + 0.1, d0 + 1.62, H1 + 2); for (i = s0 + buoc / 2; i < xb; i += buoc) D.long(N, i * T, (d0 + 1.55) * T, 48, '#f05040', 5);
+      N.tru((xb - 0.1) * T, (d0 + 0.6) * T, -4, 5, 2, S.tuong[2]); N.tru((xb - 0.1) * T, (d0 + 0.6) * T, -2, 1, 36, VA); N.trung((xb - 0.1) * T, (d0 + 0.6) * T + 2, 38, 7, 2, 7, m1, { v: function (u, e, z) { return hyp(u, z) > 5.6 ? [VA, 0] : mod(Math.atan2(z, u) * 1.6, 1) < 0.3 ? -1 : 0; } });
+      if (kinh) { N.dat(s0 * T, (d0 + 0.25) * T, -5, l * T, 1.36 * T, 1.2, S.san[1], { kb: 1, v: function (u, e) { return V.SAN[S.san[0]](u / T * 2 + 40, e / T * 2 + 40, S.san[2] || []); } }); b(N, qm.xs - 0.1, d0 + 0.3, H1 + 2, 1.9, 0.12, 20, '#2c3448', { v: function (u, e, z) { return abs(u) > 0.89 * T || abs(z) > 8.4 ? VA : 0; } }); [0.25, 0.5, 0.75].forEach(function (f) { DEN.push([s0 + l * f, d0 + 0.9, 54, 44, 1]); }); }
+    };
+    return R;
+  }
+  V.bo = function (S, g) { return bo(S, g.k, g.b); }; V.tron = tron;
+})();
+</script>
+<script>
 /* ==================== giaodien.js: 10 giao diện toàn quán, mỗi giao diện ba bậc ==================== */
 /* Đổi cả quán: sàn, tường, mái, cổng, cửa, đèn, bàn ghế, cây, tượng, đồ bày và trang phục nhân viên.
    Thêm giao diện mới: thêm một mục vào GD, gọi tên kiểu có trong giaodien-ve.js. */
@@ -18663,112 +18805,112 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   var GD = {
     viet: { ten: 'Việt Nam', mau: '#3c8048', gia: 0.9, loi: 'Tre nứa làng quê, phố đèn lồng, nhà gạch bông Đông Dương', bac: [
       { ten: 'Làng quê', loi: 'Mái rạ, vách tre, sàn gạch Bát Tràng, áo bà ba', tuong: ['#ecd8a0', '#a8b860', '#7c5c34'], op: 'tre', hoa: ['tron'], san: ['bat', '#c8785c', ['#a85c48']], mai: ['tranh', '#c8a058', '#a87c40'], cua: ['song', '#8c6438', '#a87c48'], tranh: ['dongHo', '#8c6438'], den: ['may', '#f8e0a0', '#f0d080'], ban: ['moc', '#d0a860', '#98843c', '#a89448', 'dan'], ghe: ['tre', '#a89448', '#dcc078'], giua: ['tra', '#8c5438', '#e0c080'],
-        cong: ['tre', '#90a848', '#6c4428', '#e0c070', '#c8a058'], bon: ['#a86848', '#f8d048', '#f08838', '#f8e878'], cay: ['tre', '#90b048', '#78983c'], tg: ['chum', '#9c5c40', '#f898b8'], da: ['coixay0'], le: ['#c89878', '#b88468', '#a87860', '#8c6450'], quay: ['#a87840', '#e0c070', '#ecd8a8'], bep: ['#e8d4a0', '#a87c40', '#3c8048'],
+        cong: ['tre', '#90a848', '#6c4428', '#e0c070', '#c8a058'], bon: ['#a86848', '#f8d048', '#f08838', '#f8e878'], cay: ['tre', '#90b048', '#78983c'], tg: ['chum', '#9c5c40', '#f898b8'], da: ['coixay0'], le: ['#c89878', '#b88468', '#a87860', '#8c6450'], quay: ['#a87840', '#e0c070', '#ecd8a8'], kb: ['#e8d4a0', '#a87c40', '#3c8048'],
         nu: { ao: '#7c4880', quan: '#2c2438', giay: '#c89860', tp: { co: 'tron', mco: '#7c4880', cuc: '#e8c8e8', khanR: 1 }, non: 'la' }, nam: { ao: '#8c5c3c', quan: '#3c3040', giay: '#c89860', tp: { co: 'khan', mco: '#e8e0d0', cuc: '#e0c090' }, non: 'bang', mnon: '#e8e0d0' }, bep: { non: 'khanq', ao: '#4c8058' }, bv: { ao: '#5c7048', quan: '#4c5840', non: 'la', tp: { dai: '#c83c38', cuc: '#e0c070' } }, chu: { ao: '#4c3c78', quan: '#f4f0e8', non: 'dongT', mnon: DEN, tp: { vat: ['#4c3c78', 7, 7.6], xe: 1, co: 'dung', cuc: VA, lech: 1, hoa: '#8c78c0' } } },
       { ten: 'Phố Hội', loi: 'Tường vàng phố cổ, đèn lồng lụa, áo dài khăn đóng', tuong: ['#f0bc50', '#8c4c34', '#6c3828'], op: 'van', hoa: ['tron'], diem: ['cham', '#f0c868', '#7c3c2c', '#58a888'], san: ['bat', '#b8644c', ['#8c4838']], vs: ['thoi', '#e0b060', '#7c3c2c'], mai: ['ngoi', '#a85438', '#c88048', '#8c4838'], cua: ['chop', '#3c8878', '#f8e0a8'], tranh: ['doi', '#8c2c28', VA], den: ['hoian', '#e84840', '#f8b030', '#b860b8', '#48a8a0', '#f07898'], ban: ['cham', '#8c4c30', '#d8a050', '#6c3428'], ghe: ['go', '#6c3828', '#a86440'], chay: ['#3c8878', '#f0d080'], giua: ['tra', '#f4f8ff', '#3c68b8'],
-        cong: ['gach', '#e0a040', '#7c2c28', VA, '#a85438'], bon: ['#8c4c34', '#f05890', '#f878b0', '#e04080'], cay: ['bang', '#4c9c50', '#f070a8'], tg: ['binh', '#f4f8ff', '#7c3c2c', '#3c68b8', '#58a850'], da: ['khue', '#a83830', '#a85438', VA], le: ['#d8a070', '#c88c60', '#b88058', '#98684c'], quay: ['#7c3c2c', VA, '#e8c080'], bep: ['#f0c868', '#8c4c34', '#a83830'],
+        cong: ['gach', '#e0a040', '#7c2c28', VA, '#a85438'], bon: ['#8c4c34', '#f05890', '#f878b0', '#e04080'], cay: ['bang', '#4c9c50', '#f070a8'], tg: ['binh', '#f4f8ff', '#7c3c2c', '#3c68b8', '#58a850'], da: ['khue', '#a83830', '#a85438', VA], le: ['#d8a070', '#c88c60', '#b88058', '#98684c'], quay: ['#7c3c2c', VA, '#e8c080'], kb: ['#f0c868', '#8c4c34', '#a83830'],
         nu: { ao: '#f4d878', quan: TR, giay: '#e0a040', non: 'la', tp: { vat: ['#f4d878', 9, 7.8], xe: 1, co: 'dung', mco: '#f4d878', hoa: '#e88848', vien: '#e0a040' } }, nam: { ao: '#3c6c90', quan: TR, giay: '#4c3840', non: 'dongT', mnon: '#2c4868', tp: { vat: ['#3c6c90', 7, 7.8], xe: 1, co: 'dung', cuc: VA, lech: 1, hoa: '#78a8c8' } }, bep: { ao: '#a84c38' }, bv: { ao: '#6c3830', quan: '#3c2830', non: 'dongT', mnon: '#a83830', tp: { co: 'dung', cuc: VA, dai: '#f0b838' } }, chu: { ao: '#a82c38', quan: TR, non: 'dongT', mnon: '#8c2030', tp: { vat: ['#a82c38', 9, 8], xe: 1, co: 'dung', mco: VA, cuc: VA, lech: 1, hoa: '#f0c050', vien: VA } } },
       { ten: 'Đông Dương', loi: 'Gạch bông, tường xanh ngọc, gỗ gụ, sen vàng', tuong: ['#a8d4c0', '#f4ecd8', '#6c4030'], op: 'o', opM: '#c8a468', hoa: ['o', '#f4ecd8', '#98c8b4'], diem: ['la', VA, '#2c7868', '#f4ecd8'], san: ['bong', '#ecdfc4', ['#5c9c90', '#cc8868', '#e0b470', 1]], vs: ['hoi', '#2c7c74', '#c8a050'], tham: ['#2c6c60', VA, '#e88878'], mai: ['ngoi', '#b85c40', '#f0dcb0', VA], cua: ['vom', '#6c4030', '#2c7868'], tranh: ['song', '#6c4030', '#3c8878'], den: ['chum', VA], ban: ['tron', '#f8f4ec', VA, '#6c4030', 'da'], ghe: ['may', '#6c4030', '#e0c088', '#b8935c'], giua: ['hoa', '#f8a0c0', '#3c8878'],
-        cong: ['vom', '#f4ecd8', '#2c7868', VA], bon: ['#f4ecd8', '#f898b8', '#ffffff', '#f878a8'], cay: ['co', '#48985c', '#68b068'], tg: ['coT', '#f4ecd8', VA, '#58a860', '#f898b8'], da: ['khue', '#2c7868', '#b85c40', VA], le: ['#f0e4cc', '#a8ccc0', '#e0d4b8', '#98a898'], quay: ['#6c4030', VA, '#f8f4ec'], bep: ['#f4ecd8', '#2c7868', '#2c7868'], rua: ['#c8e4d8', '#2c7868'],
+        cong: ['vom', '#f4ecd8', '#2c7868', VA], bon: ['#f4ecd8', '#f898b8', '#ffffff', '#f878a8'], cay: ['co', '#48985c', '#68b068'], tg: ['coT', '#f4ecd8', VA, '#58a860', '#f898b8'], da: ['khue', '#2c7868', '#b85c40', VA], le: ['#f0e4cc', '#a8ccc0', '#e0d4b8', '#98a898'], quay: ['#6c4030', VA, '#f8f4ec'], kb: ['#f4ecd8', '#2c7868', '#2c7868'], rua: ['#c8e4d8', '#2c7868'],
         nu: { ao: '#2c8c80', quan: TR, giay: VA, kieu: 'bui', hoaT: '#f898b8', tp: { vat: ['#2c8c80', 9, 7.8], xe: 1, co: 'hat', mco: '#fff8ec', hoa: '#a8e0c8', vien: VA, mtay: VA } }, nam: { ao: TR, quan: '#e8dcc4', giay: '#6c4030', tp: { gile: '#6c4838', co: 'no', mco: '#2c7868', cuc: VA }, dai: 1 }, bep: { mnon: '#2c7868' }, bv: { ao: '#f4f0e8', quan: '#f4f0e8', non: 'mu', mnon: '#2c7868', dai: 1, tp: { co: 'dung', cuc2: VA, vai: VA, dai: '#6c4030', khoa: VA } }, chu: { ao: '#f8f0dc', quan: '#f8f0dc', giay: '#6c4030', dai: 1, non: 'rom', mnon: '#f0dca8', mnon2: '#2c7868', tp: { co: 'no', mco: '#c83c48', cuc2: VA, mtay: VA } } } ] },
 
     trung: { ten: 'Trung Hoa', mau: '#b02830', gia: 1, loi: 'Trà lâu, phố đèn lồng đỏ, Tử Cấm Thành', bac: [
       { ten: 'Trà lâu', loi: 'Gỗ nâu, trúc xanh, cửa trăng tròn, áo cổ đứng', tuong: ['#f0e4cc', '#7c4c38', '#5c3430'], op: 'van', hoa: ['hoi', '#e4d0ac'], san: ['daT', '#b8b0a4', ['#988c84']], mai: ['ngoi', '#58685c', '#78887c', '#58685c'], cua: ['tron', '#7c4c38', '#8c5c40'], tranh: ['cuon', '#7c4c38', '#a8c8b0', '#f8f0dc', '#588c60'], den: ['cung', '#7c3c30'], ban: ['cham', '#8c5440', '#c89058', '#5c3430'], ghe: ['don', '#f4f8ff', '#e8f0fc', '#3c68b8'], giua: ['tra', '#88b8a0', '#d8f0e0'],
-        cong: ['bai', '#7c4038', '#5c3430', '#d8a858', '#58685c'], bon: ['#98908c', '#f4f0e8', '#f8c0d0', '#f0e0a0'], cay: ['tung', '#4c8c5c'], tg: ['denda', '#a8a4a0'], da: ['thap', '#f0e4cc', '#58685c', '#d8a858', '#7c4038'], le: ['#b8b0a8', '#a89c94', '#988c84', '#807870'], quay: ['#7c4c38', '#d8a858', '#ecdcc0'], bep: ['#f0e4cc', '#7c4c38', '#3c7c60'],
+        cong: ['bai', '#7c4038', '#5c3430', '#d8a858', '#58685c'], bon: ['#98908c', '#f4f0e8', '#f8c0d0', '#f0e0a0'], cay: ['tung', '#4c8c5c'], tg: ['denda', '#a8a4a0'], da: ['thap', '#f0e4cc', '#58685c', '#d8a858', '#7c4038'], le: ['#b8b0a8', '#a89c94', '#988c84', '#807870'], quay: ['#7c4c38', '#d8a858', '#ecdcc0'], kb: ['#f0e4cc', '#7c4c38', '#3c7c60'],
         nu: { ao: '#78b898', quan: '#3c6858', giay: '#3c6858', kieu: 'bui', hoaT: '#f8c0d0', tp: { co: 'dung', mco: '#f4f8f0', cuc: '#f4f8f0', lech: 1, mtay: '#f4f8f0', vat: ['#3c7c64', 9, 8.4], xep: 10 } }, nam: { ao: '#5c7c90', quan: '#3c4858', giay: DEN, dai: 1, tp: { co: 'dung', mco: TR, cuc: TR, mtay: TR, dai: '#3c4858' } }, bep: { ao: '#e8e0d0', non: 'bang', mnon: '#3c7c60' }, bv: { ao: '#3c3848', quan: '#3c3848', dai: 1, non: 'bang', mnon: '#c83c38', tp: { co: 'dung', cuc: TR, dai: '#c83c38', thaD: '#c83c38' } }, chu: { ao: '#5c4870', quan: DEN, dai: 1, tp: { co: 'dung', mco: '#d8a858', cuc: VA, vat: ['#5c4870', 9, 8], hoa: '#9c80b8', vien: '#d8a858', mtay: '#d8a858' } } },
       { ten: 'Phố lồng đèn', loi: 'Đỏ vàng rực rỡ, mây lành, sườn xám và võ phục', tuong: ['#f4c868', '#b02830', '#8c2028'], op: 'hoi', opM: '#f4c868', hoa: ['may', '#e0a040'], diem: ['hoi', VA, '#b02830'], san: ['caro', '#8c3434', ['#983c38', '#7c2c30']], vs: ['hoi', VA, '#5c2028'], mai: ['ngoi', '#2c7c64', VA, '#c83838'], cua: ['hoi', '#8c2028', '#c83838'], tranh: ['quat', '#d83840', VA], den: ['long', '#e83838', '#f04840'], ban: ['cham', '#7c2c28', VA, '#5c2024', 'son'], ghe: ['minh', '#8c2428', '#e0a840', VA], chay: ['#c82c38', VA], giua: ['tra', '#d83840', VA],
-        cong: ['bai', '#c02c30', '#2c5c90', VA, '#2c7c64'], bon: ['#b02830', '#f8c038', '#f05050', '#ffe070'], cay: ['dao', '#f080a8', '#f8b0c8'], tg: ['sutu', '#d8d0c4', '#b02830', '#f0c050'], da: ['thap', '#c83838', '#2c7c64', VA, '#8c2028'], le: ['#c8a890', '#b89880', '#a88470', '#8c6c60'], quay: ['#a02430', VA, '#f4d898'], bep: ['#f8dc98', '#b02830', '#c82c38'],
+        cong: ['bai', '#c02c30', '#2c5c90', VA, '#2c7c64'], bon: ['#b02830', '#f8c038', '#f05050', '#ffe070'], cay: ['dao', '#f080a8', '#f8b0c8'], tg: ['sutu', '#d8d0c4', '#b02830', '#f0c050'], da: ['thap', '#c83838', '#2c7c64', VA, '#8c2028'], le: ['#c8a890', '#b89880', '#a88470', '#8c6c60'], quay: ['#a02430', VA, '#f4d898'], kb: ['#f8dc98', '#b02830', '#c82c38'],
         nu: { ao: '#d02c40', quan: '#f2c8a8', giay: '#b02830', kieu: 'bui', hoaT: '#f8c038', tram: VA, tp: { co: 'dung', mco: VA, cuc: VA, lech: 1, vat: ['#d02c40', 8, 7], xe: 1, vien: VA, hoa: VA } }, nam: { ao: DEN, quan: DEN, giay: DEN, dai: 1, tp: { co: 'dung', mco: '#d02c40', cuc: '#e84848', mtay: '#d02c40', hoa: '#5c4868', dai: '#d02c40' } }, bep: { ao: '#d83840', mnon: '#d02c40' }, bv: { ao: '#f0b030', quan: '#f0b030', dai: 1, giay: DEN, non: 'bang', mnon: '#d02c40', tp: { co: 'cheo', mco: '#d02c40', dai: '#d02c40', thaD: '#d02c40' } }, chu: { ao: '#b02030', quan: DEN, dai: 1, non: 'thanh', mnon: '#d02c40', tp: { co: 'dung', mco: VA, cuc: VA, vat: [DEN, 9, 8.2], hoa: VA, vien: VA, mtay: VA } } },
       { ten: 'Tử Cấm Thành', loi: 'Cột son, ngói lưu ly vàng, rồng chầu, mãng bào', tuong: ['#c03838', '#e8e0d4', '#e0a830'], op: 'da', hoa: ['gam', '#d86048', VA], diem: ['dan', '#2c6c9c', '#388c70', VA], san: ['tram', '#e8dcc8', ['#a83838']], vs: ['hoi', '#c88c28', '#8c2028'], tham: ['#b02030', VA, '#f8d878'], mai: ['rong', '#f0b030', '#f8d060', '#38a078'], cua: ['hoi', '#a82c30', VA], tranh: ['hoanh', '#1c4c80', VA], den: ['cung', '#c83038'], ban: ['khoi', '#8c2c2c', VA, '#a02c30', 'son'], ghe: ['vua', '#8c2428', '#f0b838', '#fff0b0'], chay: ['#f0b030', '#b02030'], giua: ['hoa', '#f05870', '#3c68b8'],
-        cong: ['bai', '#b02c30', '#1c4c80', VA, '#f0b030'], bon: ['#f0ece4', '#f04868', '#f8c038', '#f898b0'], cay: ['tung', '#3c8c5c'], tg: ['sutu', '#e8b040', '#f0ece4', '#c03838'], da: ['thap', '#c03838', '#f0b030', VA, '#388c70'], le: ['#e0d8cc', '#d0c4b8', '#c0b0a4', '#a09488'], quay: ['#a02430', VA, '#f8e8c0'], bep: ['#f0e4cc', '#c03838', '#e0a830'], rua: ['#e8f0ec', '#388c70'],
+        cong: ['bai', '#b02c30', '#1c4c80', VA, '#f0b030'], bon: ['#f0ece4', '#f04868', '#f8c038', '#f898b0'], cay: ['tung', '#3c8c5c'], tg: ['sutu', '#e8b040', '#f0ece4', '#c03838'], da: ['thap', '#c03838', '#f0b030', VA, '#388c70'], le: ['#e0d8cc', '#d0c4b8', '#c0b0a4', '#a09488'], quay: ['#a02430', VA, '#f8e8c0'], kb: ['#f0e4cc', '#c03838', '#e0a830'], rua: ['#e8f0ec', '#388c70'],
         nu: { ao: '#e85880', quan: '#8c3058', giay: VA, non: 'ban', mnon: DEN, mnon2: VA, hoaT: '#f84868', dai: 1, tp: { co: 'dung', mco: TR, lech: 1, cuc: VA, vat: ['#e85880', 9, 8.2], vien: VA, hoa: '#ffd0e0', tay: 3.4, mtay: '#58b8c8' } }, nam: { ao: '#2c5090', quan: DEN, giay: DEN, dai: 1, non: 'thanh', mnon: '#d03840', tp: { bo: '#c83c40', vien: VA, cuc: VA, vat: ['#2c5090', 9, 8.2], dot: '#58b8c8', co: 'hat', mco: '#e84848', tay: 3.2, mtay: '#f0c050' } }, bep: { ao: '#3c8c70', mnon: VA }, bv: { ao: '#c89030', quan: '#8c2028', giay: DEN, dai: 1, non: 'giap', mnon: '#d8a030', mnon2: '#c83038', tp: { bo: '#c83038', vien: '#f8e090', vat: ['#c83038', 6, 8.4], dai: '#3a2c40', khoa: VA, vienD: VA, kiem: VA } }, chu: { ao: '#f0b020', quan: '#c83038', giay: DEN, dai: 1, non: 'thanh', mnon: '#e03038', tp: { bo: '#c83038', vien: '#fff0a0', co: 'hat', mco: '#e84848', vat: ['#f0b020', 9, 8.6], dot: '#2c8ca0', hoa: '#c83038', tay: 3.6, mtay: '#2c5090' } } } ] },
 
     nhat: { ten: 'Nhật Bản', mau: '#3c5c98', gia: 1, loi: 'Quán nhậu đèn giấy, trà đình anh đào, lâu đài tướng quân', bac: [
       { ten: 'Quán nhậu', loi: 'Gỗ sẫm, đèn giấy đỏ, sóng chàm, áo happi', tuong: ['#e4d0a4', '#5c4038', '#3c2c34'], op: 'van', hoa: ['van'], diem: ['cham', '#f4ecd8', '#2c4070', '#f4ecd8'], san: ['go', '#8c6048', []], mai: ['ngoi', '#485468', '#68748c', '#485468'], cua: ['shoji', '#4c3430'], tranh: ['bang', '#4c3430'], den: ['giay', '#f05040', '#f8ecd0'], ban: ['vuong', '#b07848', '#5c3c34', '#4c3430'], ghe: ['don', '#5c4038', '#2c4878', '#a87850'], giua: ['bep'],
-        cong: ['torii', '#5c4038', '#2c4070', '#f4ecd8', '#3c3040'], bon: ['#5c4840', '#f4f0e8', '#8ca8d8', '#d8c0e8'], cay: ['tung', '#4c8858'], tg: ['denda', '#98a098'], da: ['thanh', '#f4f0e8', '#485468', VA], le: ['#a8a09c', '#98908c', '#888080', '#706868'], quay: ['#5c4038', '#e0b068', '#d8b080'], bep: ['#d8b888', '#4c3430', '#2c4070'],
+        cong: ['torii', '#5c4038', '#2c4070', '#f4ecd8', '#3c3040'], bon: ['#5c4840', '#f4f0e8', '#8ca8d8', '#d8c0e8'], cay: ['tung', '#4c8858'], tg: ['denda', '#98a098'], da: ['thanh', '#f4f0e8', '#485468', VA], le: ['#a8a09c', '#98908c', '#888080', '#706868'], quay: ['#5c4038', '#e0b068', '#d8b080'], kb: ['#d8b888', '#4c3430', '#2c4070'],
         nu: { ao: '#34508c', quan: '#2c3458', giay: '#c89860', non: 'bang', mnon: '#fbf6ec', mnon2: '#e04040', tp: { co: 'cheo', mco: '#f4f0e8', lot: '#2c3458', dai: '#c83c40', noL: '#c83c40' } }, nam: { ao: '#34508c', quan: '#2c3458', giay: '#c89860', non: 'bang', mnon: '#fbf6ec', mnon2: '#e04040', tp: { co: 'cheo', mco: '#f4f0e8', lot: '#2c3458', dai: '#2c2c48', vat: ['#34508c', 3, 7] } }, bep: { ao: '#f4f0e8', non: 'bang', mnon: '#34508c', tp: { co: 'cheo', mco: '#34508c', dai: '#34508c' } }, bv: { ao: '#3c3848', quan: '#3c3848', non: 'dauL', mnon: '#d8b878', mnon2: '#8c6840', tp: { co: 'cheo', mco: '#8c8ca0', dai: '#8c3c40', kiem: VA } }, chu: { ao: '#8c3440', quan: '#3c3048', giay: '#c89860', dai: 1, non: 'bang', mnon: '#fbf6ec', mnon2: '#e04040', tp: { co: 'cheo', mco: '#f4f0e8', dai: DEN, vat: ['#3c3048', 9, 8.4], xep: 7, tay: 3.4 } } },
       { ten: 'Trà đình anh đào', loi: 'Chiếu tatami, cửa giấy, hoa anh đào, kimono', tuong: ['#fbf0e0', '#e0b888', '#a87850'], op: 'van', hoa: ['hoaN', '#f8a8c0', '#f8c8d4'], san: ['chieu', '#d0cc90', ['#5c8060']], mai: ['ngoi', '#688090', '#98acb8', '#688090'], cua: ['shoji', '#a87850'], tranh: ['cuon', '#a87850', '#f0c0cc', '#fffaf0', '#f498b0'], den: ['giay', '#fff0d8', '#fbd8e0'], ban: ['vuong', '#dcb080', '#a87850', '#b88860'], ghe: ['nem', '#b88860', '#e88ca4', '#fff0f4'], giua: ['tra', '#7c9c78', '#f0e8d0'],
-        cong: ['torii', '#e85840', '#8c3038', '#fff0d8', '#3c3448'], bon: ['#c89c70', '#f8a8c0', '#ffffff', '#f088a8'], cay: ['dao', '#f8a8c4', '#fcd0dc'], tg: ['denda', '#b8bcb4'], da: ['thap', '#fbf0e0', '#688090', VA, '#e85840'], le: ['#d8d0c4', '#c8bcb0', '#b8aca4', '#a09890'], quay: ['#c89868', '#f8c8d4', '#fbf0e0'], bep: ['#fbf0e0', '#c89868', '#f088a0'],
+        cong: ['torii', '#e85840', '#8c3038', '#fff0d8', '#3c3448'], bon: ['#c89c70', '#f8a8c0', '#ffffff', '#f088a8'], cay: ['dao', '#f8a8c4', '#fcd0dc'], tg: ['denda', '#b8bcb4'], da: ['thap', '#fbf0e0', '#688090', VA, '#e85840'], le: ['#d8d0c4', '#c8bcb0', '#b8aca4', '#a09890'], quay: ['#c89868', '#f8c8d4', '#fbf0e0'], kb: ['#fbf0e0', '#c89868', '#f088a0'],
         nu: { ao: '#f498b4', quan: '#f498b4', giay: '#c84858', kieu: 'bui', hoaT: '#fff0f4', tram: VA, dai: 1, tp: { co: 'cheo', mco: '#ffffff', dai: '#8c4878', dayDai: 6, vienD: VA, noL: '#8c4878', vat: ['#f498b4', 10, 7.2], hoa: '#ffffff', vien: '#d86890', tay: 3.8 } }, nam: { ao: '#78987c', quan: '#4c5c50', giay: '#c89860', dai: 1, tp: { co: 'cheo', mco: TR, dai: '#3c4840', vat: ['#4c5c50', 10, 8.2], xep: 7, tay: 3.6 } }, bep: { ao: TR, mnon: '#f498b4', tp: { co: 'cheo', mco: '#f498b4', dai: '#8c4878' } }, bv: { ao: '#5c6c98', quan: '#3c4460', dai: 1, non: 'dauL', mnon: '#e0c088', mnon2: '#a87850', tp: { co: 'cheo', mco: TR, dai: '#3c3448', vat: ['#3c4460', 9, 8], xep: 7, kiem: VA } }, chu: { ao: '#4c5890', quan: '#3c3c60', giay: '#c89860', dai: 1, tp: { co: 'cheo', mco: TR, dai: '#e0a848', vat: ['#8c94b8', 10, 8.4], xep: 7, tay: 4, mtay: '#8c94b8', hoa: '#f8c8d4' } } },
       { ten: 'Lâu đài tướng quân', loi: 'Sơn mài đen đỏ, vách dát vàng, áo giáp, kimono thêu', tuong: ['#e8b848', '#3a2c38', '#2c2030'], op: 'o', opM: VA, hoa: ['song', '#c88c28'], diem: ['cham', VA, '#8c2028', '#f8e8c0'], san: ['chieu', '#c8bc78', ['#3a2c38']], vs: ['song', '#a82c34', '#2c2030'], tham: ['#a82430', VA, '#f8d878'], mai: ['ca', '#3c4458', '#68748c', VA], cua: ['shoji', '#2c2030'], tranh: ['quat', '#a82430', VA, '#f8f0e0'], den: ['cung', '#2c2030'], ban: ['cham', '#3a2430', VA, '#2c2030', 'son'], ghe: ['nem', '#2c2030', '#b02c38', VA], chay: ['#a82430', VA], giua: ['hoa', '#f8a8c0', '#2c2030'],
-        cong: ['torii', '#d83830', '#2c2030', VA, '#2c2030'], bon: ['#3a2c38', '#f04858', '#f8b8c8', VA], cay: ['dao', '#f080a0', '#f8b0c4'], tg: ['lua', '#3a2c38', '#a8a4a8'], da: ['thanh', '#fbfaf4', '#3c4458', VA], le: ['#98949c', '#88848c', '#787480', '#605c6c'], quay: ['#2c2030', VA, '#a82c34'], bep: ['#f0dca0', '#2c2030', '#a82430'],
+        cong: ['torii', '#d83830', '#2c2030', VA, '#2c2030'], bon: ['#3a2c38', '#f04858', '#f8b8c8', VA], cay: ['dao', '#f080a0', '#f8b0c4'], tg: ['lua', '#3a2c38', '#a8a4a8'], da: ['thanh', '#fbfaf4', '#3c4458', VA], le: ['#98949c', '#88848c', '#787480', '#605c6c'], quay: ['#2c2030', VA, '#a82c34'], kb: ['#f0dca0', '#2c2030', '#a82430'],
         nu: { ao: '#c82838', quan: '#c82838', giay: VA, kieu: 'bui', hoaT: VA, tram: VA, dai: 1, tp: { co: 'cheo', mco: '#fff0c8', dai: '#e0a830', dayDai: 6.6, vienD: '#8c2028', noL: '#e0a830', vat: ['#c82838', 10, 7.4], hoa: '#ffd870', vien: VA, tay: 4.2, mtay: '#8c1c30' } }, nam: { ao: '#2c2840', quan: '#4c4868', giay: TR, dai: 1, tp: { co: 'cheo', mco: TR, dai: '#8c2c38', vat: ['#5c5878', 10, 8.4], xep: 7, tay: 4, hoa: '#c8c4e0' } }, bep: { ao: TR, mnon: '#a82430', tp: { co: 'cheo', mco: '#a82430', dai: DEN } }, bv: { ao: '#a82430', quan: DEN, giay: DEN, dai: 1, non: 'giap', mnon: '#3a2c38', mnon2: VA, tp: { bo: '#2c2030', vien: VA, vat: ['#3a2c38', 6, 8.6], dot: '#c83038', dai: VA, vai: '#c83038', kiem: VA } }, chu: { ao: DEN, quan: '#a82430', giay: TR, dai: 1, non: 'giap', mnon: '#2c2030', mnon2: VA, tp: { co: 'cheo', mco: VA, dai: '#a82430', vat: ['#a82430', 10, 8.8], xep: 7, hoa: VA, tay: 4.2, choang: '#a82430', vienC: VA } } } ] },
 
     hue: { ten: 'Cung đình Huế', mau: '#7c3c8c', gia: 1.2, loi: 'Nhà rường tím Huế, phủ đệ, điện vàng rồng chầu', bac: [
       { ten: 'Nhà rường', loi: 'Gỗ mít, sen hồng, áo dài tím và nón bài thơ', tuong: ['#f4ead4', '#8c5038', '#6c3830'], op: 'o', hoa: ['hoaN', '#d8a8e0', '#f0b8d0'], san: ['bat', '#c07458', ['#984c40']], vs: ['thoi', '#8c5098', '#6c3830'], mai: ['ngoi', '#7c5448', '#a87c60', '#8c5098'], cua: ['song', '#7c4434', '#a86848'], tranh: ['song', '#7c4434', '#8c68a8'], den: ['long', '#a868c0', '#f8d890'], ban: ['cham', '#98583c', '#d8a860', '#6c3830'], ghe: ['go', '#6c3830', '#a86848', '#8c5038'], chay: ['#8c4c9c', '#f0d890'], giua: ['tra', '#f4f8ff', '#3c68b8'],
-        cong: ['gach', '#d8b8a0', '#6c3878', '#f0d080', '#7c5448'], bon: ['#98584c', '#f888b0', '#ffffff', '#c888d8'], cay: ['tre', '#88a848', '#70943c'], tg: ['chum', '#4868a0', '#f888b0'], da: ['thienmu', '#e8c8b0', '#8c5c58', VA], le: ['#d0a890', '#c0947c', '#b0846c', '#906c5c'], quay: ['#7c4434', '#e0b868', '#f0dcb8'], bep: ['#f0e0c0', '#8c5038', '#8c4c9c'],
+        cong: ['gach', '#d8b8a0', '#6c3878', '#f0d080', '#7c5448'], bon: ['#98584c', '#f888b0', '#ffffff', '#c888d8'], cay: ['tre', '#88a848', '#70943c'], tg: ['chum', '#4868a0', '#f888b0'], da: ['thienmu', '#e8c8b0', '#8c5c58', VA], le: ['#d0a890', '#c0947c', '#b0846c', '#906c5c'], quay: ['#7c4434', '#e0b868', '#f0dcb8'], kb: ['#f0e0c0', '#8c5038', '#8c4c9c'],
         nu: { ao: '#8c4ca8', quan: TR, giay: '#c8a0d8', non: 'la', tp: { vat: ['#8c4ca8', 9.4, 7.8], xe: 1, co: 'dung', mco: '#8c4ca8', lech: 1, cuc: '#e8c8f0' } }, nam: { ao: '#3a3048', quan: TR, giay: DEN, non: 'dongT', mnon: '#2c2438', dai: 1, tp: { vat: ['#3a3048', 7.4, 7.8], xe: 1, co: 'dung', mco: TR, cuc: VA, lech: 1 } }, bep: { ao: '#a86cb8', non: 'khan', mnon: '#8c4ca8' }, bv: { ao: '#3c6c70', quan: TR, non: 'dauL', mnon: '#e8c888', mnon2: '#c84848', tp: { co: 'dung', dai: '#c84848', cuc: VA } }, chu: { ao: '#6c3890', quan: TR, dai: 1, non: 'dongT', mnon: '#5c2c78', tp: { vat: ['#6c3890', 9, 8], xe: 1, co: 'dung', mco: VA, cuc: VA, lech: 1, hoa: '#c898e0', vien: VA } } },
       { ten: 'Phủ đệ', loi: 'Ngói lưu ly xanh, cột son, pháp lam, áo Nhật Bình', tuong: ['#a8c8c0', '#a83c38', '#8c2c30'], op: 'hoi', opM: '#f0c868', hoa: ['gam', '#d8ece0', '#f0d890'], diem: ['cham', VA, '#2c5c98', '#e86878'], san: ['may', '#d8c4a8', ['#a86048', '#5c8c88']], vs: ['hoi', '#a83c38', '#c8943c'], mai: ['dao', '#2c8c70', '#f0c868', '#e0b040'], cua: ['hoi', '#a83c38', VA], tranh: ['doi', '#a02c34', VA], den: ['cung', '#a83038'], ban: ['cham', '#8c3830', VA, '#7c2c2c', 'son'], ghe: ['minh', '#8c3430', '#48a088', VA], chay: ['#2c8c7c', VA], giua: ['hoa', '#f888b0', '#3c68b8'],
-        cong: ['bai', '#a83038', '#2c5c98', VA, '#2c8c70'], bon: ['#3870a0', '#f888b0', '#f8d048', '#ffffff'], cay: ['tung', '#48945c'], tg: ['nghe', '#58a890', '#d8ccb8', VA], da: ['thienmu', '#f0c8b0', '#2c8c70', VA], le: ['#d8c0a8', '#c8ac94', '#b89c88', '#988070'], quay: ['#8c2c30', VA, '#f4dcb0'], bep: ['#f0dcb0', '#a83038', '#2c8c7c'],
+        cong: ['bai', '#a83038', '#2c5c98', VA, '#2c8c70'], bon: ['#3870a0', '#f888b0', '#f8d048', '#ffffff'], cay: ['tung', '#48945c'], tg: ['nghe', '#58a890', '#d8ccb8', VA], da: ['thienmu', '#f0c8b0', '#2c8c70', VA], le: ['#d8c0a8', '#c8ac94', '#b89c88', '#988070'], quay: ['#8c2c30', VA, '#f4dcb0'], kb: ['#f0dcb0', '#a83038', '#2c8c7c'],
         nu: { ao: '#48a898', quan: TR, giay: VA, non: 'vanh', mnon: '#2c5090', mnon2: VA, dai: 1, tp: { co: 'binh', mco: '#e86890', vien: VA, vat: ['#48a898', 9.4, 8], hoa: '#d8f4e0', dot: '#e86890', tay: 3.8, mtay: '#f0c050' } }, nam: { ao: '#3c7c5c', quan: TR, giay: DEN, non: 'dongT', mnon: '#2c5c48', dai: 1, tp: { vat: ['#3c7c5c', 9, 8], co: 'dung', mco: TR, cuc: VA, lech: 1, hoa: '#88c098', tay: 3.8 } }, bep: { ao: '#c86848', mnon: '#2c8c7c' }, bv: { ao: '#c83838', quan: TR, dai: 1, non: 'dauL', mnon: '#e0b860', mnon2: '#c83838', tp: { co: 'dung', mco: '#3c8c70', vien: '#3c8c70', vat: ['#c83838', 5, 8], nep: '#3c8c70', dai: '#3c8c70', kiem: VA } }, chu: { ao: '#2c5ca0', quan: TR, giay: DEN, dai: 1, non: 'canh', mnon: DEN, mnon2: VA, tp: { bo: '#c83840', vien: VA, vat: ['#2c5ca0', 9.4, 8.4], dot: '#48b0a8', hoa: '#80b0e0', tay: 4, mtay: '#48b0a8' } } },
       { ten: 'Điện Thái Hòa', loi: 'Ngói hoàng lưu ly, cột son thếp vàng, long bào', tuong: ['#a82c30', '#e8b040', '#e8b040'], op: 'hoi', opM: '#a82c30', hoa: ['may', '#e0a038'], diem: ['rong', '#ffd850', '#7c1c28'], san: ['tram', '#f0dcb0', ['#3c8070']], vs: ['hoi', '#a82c30', VA], tham: ['#f0b030', '#a82030', '#fff0b0'], mai: ['rong', '#f0a820', '#ffd860', '#e8c040'], cua: ['hoi', '#8c2028', VA], tranh: ['hoanh', '#8c1c28', '#ffd048'], den: ['cung', '#c83038'], ban: ['khoi', '#a02c2c', '#ffd048', '#8c2028', 'son'], ghe: ['vua', '#d8a030', '#a82030', '#ffe070'], chay: ['#f8c030', '#a82030'], giua: ['hoa', '#f888b0', VA],
-        cong: ['bai', '#b02830', '#7c1c28', '#ffd048', '#f0a820'], bon: ['#f0c050', '#f888b0', '#ffffff', '#f05878'], cay: ['tung', '#3c8c58'], tg: ['vac', '#a87830', '#e8b848'], da: ['thienmu', '#f4d0a8', '#f0a820', '#ffd860'], le: ['#e0ccb0', '#d0b89c', '#c0a88c', '#a08c74'], quay: ['#8c1c28', '#ffd048', '#f8e0a8'], bep: ['#f8e0a8', '#a82c30', '#7c3c8c'], rua: ['#f0e8d0', '#3c8070'],
+        cong: ['bai', '#b02830', '#7c1c28', '#ffd048', '#f0a820'], bon: ['#f0c050', '#f888b0', '#ffffff', '#f05878'], cay: ['tung', '#3c8c58'], tg: ['vac', '#a87830', '#e8b848'], da: ['thienmu', '#f4d0a8', '#f0a820', '#ffd860'], le: ['#e0ccb0', '#d0b89c', '#c0a88c', '#a08c74'], quay: ['#8c1c28', '#ffd048', '#f8e0a8'], kb: ['#f8e0a8', '#a82c30', '#7c3c8c'], rua: ['#f0e8d0', '#3c8070'],
         nu: { ao: '#e84850', quan: TR, giay: VA, non: 'vanh', mnon: '#2c3c88', mnon2: '#ffd850', dai: 1, tp: { co: 'binh', mco: '#48b8b0', vien: '#ffd850', vat: ['#e84850', 9.6, 8.4], hoa: '#ffe080', dot: '#f8a838', tay: 4.2, mtay: '#58a8d0' } }, nam: { ao: '#2c5c9c', quan: TR, giay: DEN, dai: 1, non: 'canh', mnon: DEN, mnon2: '#ffd850', tp: { bo: '#d83840', vien: '#ffd850', vat: ['#2c5c9c', 9.4, 8.4], dot: '#48b0a8', tay: 4, mtay: '#ffd850', dai: '#c83038', vienD: VA } }, bep: { ao: '#f0c050', mnon: '#a82030', tp: { co: 'dung', mco: '#a82030', cuc: '#a82030', lech: 1 } }, bv: { ao: '#f0b030', quan: TR, giay: DEN, dai: 1, non: 'dauL', mnon: '#c82c34', mnon2: '#ffd850', tp: { co: 'dung', mco: '#c82c34', bo: '#c82c34', vien: '#fff0a0', vat: ['#c82c34', 6, 8.4], dai: '#c82c34', khoa: VA, kiem: VA } }, chu: { ao: '#f8b818', quan: '#c83038', giay: DEN, dai: 1, non: 'canh', mnon: '#e8a820', mnon2: '#fff0a0', tp: { bo: '#c82c34', vien: '#fff4b0', vat: ['#f8b818', 9.6, 8.8], dot: '#2c8ca0', hoa: '#d04030', tay: 4.2, mtay: '#2c8ca0', dai: '#3c8c70', vienD: '#fff0a0' } } } ] },
 
     anh: { ten: 'Hoàng gia Anh', mau: '#2c3c78', gia: 1.3, loi: 'Quán rượu kẻ ô, phòng trà Victoria, cung điện', bac: [
       { ten: 'Quán rượu cổ', loi: 'Ốp gỗ sồi, xanh rêu, vải kẻ ô, mũ lưỡi trai', tuong: ['#3c6450', '#7c4c34', '#4c2c28'], op: 'o', opM: '#a87048', hoa: ['caro', '#5c8468', '#c89850'], san: ['go', '#a06c48', []], mai: ['ngoi', '#6c5860', '#98848c', '#6c5860'], cua: ['rem', '#7c4c34', '#a83038'], tranh: ['khien', '#a83038', '#2c4478'], den: ['dau', '#4c3c40', '#4c3c40'], ban: ['tien', '#8c5438', '#c89850', '#5c3428'], ghe: ['nem', '#5c3428', '#2c6048', '#c89850'], giua: ['ruou', '#2c6048', '#a82c40'],
-        cong: ['sat', '#2c3c34', '#2c5040', '#d8a850', '#5c9c50'], bon: ['#5c4038', '#e04858', '#f8f0e0', '#c83848'], cay: ['bang', '#5c9448', '#d88838'], tg: ['dienthoai', '#d02c34'], da: ['bigben', '#d8b888', '#4c5c78'], le: ['#a89890', '#988880', '#847870', '#6c6460'], quay: ['#6c3c2c', '#c89850', '#3c2c30'], bep: ['#e0c8a0', '#6c3c2c', '#2c6048'],
+        cong: ['sat', '#2c3c34', '#2c5040', '#d8a850', '#5c9c50'], bon: ['#5c4038', '#e04858', '#f8f0e0', '#c83848'], cay: ['bang', '#5c9448', '#d88838'], tg: ['dienthoai', '#d02c34'], da: ['bigben', '#d8b888', '#4c5c78'], le: ['#a89890', '#988880', '#847870', '#6c6460'], quay: ['#6c3c2c', '#c89850', '#3c2c30'], kb: ['#e0c8a0', '#6c3c2c', '#2c6048'],
         nu: { ao: TR, quan: '#3c3040', giay: '#3c2c30', dai: 1, tp: { gile: '#2c6048', ca: '#c84848', co: 'no', mco: '#a83038', vat: ['#2c6048', 7, 8.2], vien: '#1e4434' } }, nam: { ao: TR, quan: '#4c4048', giay: '#3c2c30', dai: 1, non: 'luoi', mnon: '#5c6c58', mnon2: '#84947c', tp: { gile: '#6c4c3c', co: 'no', mco: '#2c6048', cuc: VA } }, bep: { mnon: '#2c6048' }, bv: { ao: '#2c3454', quan: '#2c3454', giay: DEN, dai: 1, non: 'cao', mnon: '#2c3454', mnon2: '#d8dce8', tp: { co: 'dung', cuc: '#e0e4f0', dai: DEN, khoa: '#e0e4f0' } }, chu: { ao: '#7c5840', quan: '#5c4438', dai: 1, non: 'luoi', mnon: '#7c5840', mnon2: '#a88060', tp: { ca: '#a88060', co: 'no', mco: '#a83038', cuc2: VA } } },
       { ten: 'Phòng trà Victoria', loi: 'Giấy dán hoa hồng, khăn ren, hầu gái và quản gia', tuong: ['#f4d4d8', '#fbf6ec', '#c89ca0'], op: 'o', opM: '#d8b8b0', hoa: ['gam', '#e8a8b4', '#fbeef0'], diem: ['la', '#fbf6ec', '#98b8a8', '#f0c8cc'], san: ['parquet', '#c8946c', []], vs: ['thoi', '#8c5c48', '#8c5c48'], mai: ['phang', '#fbf6ec', '#e0c8c0', null, 'can'], cua: ['rem', '#fbf6ec', '#d87890'], tranh: ['vongHoa', '#f498a8', '#f8d8dc'], den: ['chum', '#f0d8a0'], ban: ['khan', '#fffaf4', '#f0a8b4', '#8c5c48', '', '#fbe4e8'], ghe: ['vua', '#fbf6ec', '#98c0b0', '#e8f4ec'], giua: ['tra', '#fffaf4', '#f088a0'],
-        cong: ['sat', '#fbf6ec', '#5c8c78', '#f0d8a0', '#f088a0'], bon: ['#fbf6ec', '#f07890', '#f8b8c4', '#ffffff'], cay: ['cau', '#58985c', '#fbf6ec', '#f498a8'], tg: ['coT', '#fbf6ec', '#f0d8a0', '#68a860', '#f07890'], da: ['bigben', '#e8d0a8', '#6c8c98'], le: ['#e8dcd0', '#dcc8c0', '#d0bcb4', '#b0a098'], quay: ['#fbf6ec', '#f0c8a0', '#f8e0e0'], bep: ['#fbf0ec', '#c89ca0', '#d87890'],
+        cong: ['sat', '#fbf6ec', '#5c8c78', '#f0d8a0', '#f088a0'], bon: ['#fbf6ec', '#f07890', '#f8b8c4', '#ffffff'], cay: ['cau', '#58985c', '#fbf6ec', '#f498a8'], tg: ['coT', '#fbf6ec', '#f0d8a0', '#68a860', '#f07890'], da: ['bigben', '#e8d0a8', '#6c8c98'], le: ['#e8dcd0', '#dcc8c0', '#d0bcb4', '#b0a098'], quay: ['#fbf6ec', '#f0c8a0', '#f8e0e0'], kb: ['#fbf0ec', '#c89ca0', '#d87890'],
         nu: { ao: '#3c3850', quan: '#3c3850', giay: '#2c2438', tap: '#ffffff', kieu: 'bui', non: 'hau', mnon: '#ffffff', dai: 1, tp: { co: 'dung', mco: '#ffffff', mtay: '#ffffff', vat: ['#3c3850', 8, 9], truoc: '#ffffff', vien: '#ffffff' } }, nam: { ao: '#3c3850', quan: '#5c5870', giay: DEN, dai: 1, tp: { co: 'no', mco: DEN, gile: '#3c3850', cuc2: '#d8dce8', vat: ['#3c3850', 3, 7] } }, bep: { mnon: '#d87890' }, bv: { ao: '#5c8c78', quan: '#3c5c50', giay: DEN, dai: 1, non: 'cao', mnon: '#3c5c50', mnon2: '#f0d8a0', tp: { co: 'no', mco: TR, cuc2: VA, vai: VA } }, chu: { ao: '#5c4878', quan: '#4c4468', giay: DEN, dai: 1, non: 'cao', mnon: '#3c3050', mnon2: '#d87890', tp: { co: 'ren', gile: '#d8a0b0', cuc: VA, vat: ['#5c4878', 5, 7.6], xe: 1, mtay: TR } } },
       { ten: 'Cung điện', loi: 'Nhung đỏ, trần thếp vàng, lính gác mũ lông gấu', tuong: ['#a82838', '#fbf6ec', '#e0b048'], op: 'o', opM: VA, hoa: ['o', VA, '#8c1c30'], diem: ['cham', VA, '#fbf6ec', '#2c3c78'], san: ['thoi', '#f4f0e8', ['#f4f0e8', '#3c4470', '#d8b868']], vs: ['hoi', VA, '#2c3c78'], tham: ['#b01c30', '#ffd860', '#fff0c0'], mai: ['phang', '#f0e8dc', '#e0b048', null, 'can'], cua: ['rem', '#fbf6ec', '#2c3c88'], tranh: ['chan', '#2c3c78', '#8c2030', '#b82c38'], den: ['chum', VA], ban: ['khan', '#fffaf0', VA, '#e0b048', '', '#2c3c78'], ghe: ['vua', '#e0b048', '#a81c30', '#ffe080'], giua: ['nen', VA, '#d83848'],
-        cong: ['da', '#f4ece0', '#2c3c78', VA], bon: ['#f0e8dc', '#d82c40', '#ffffff', '#4868c0'], cay: ['cau', '#488c50', '#f0e8dc'], tg: ['gac', '#2c3c78', '#fbf6ec'], da: ['bigben', '#e8c890', '#3c5478'], le: ['#e8e0d4', '#d8d0c4', '#c8c0b8', '#a8a098'], quay: ['#2c3c78', VA, '#fbf6ec'], bep: ['#fbf6ec', '#e0b048', '#2c3c78'], rua: ['#e0e8f4', '#2c3c78'],
+        cong: ['da', '#f4ece0', '#2c3c78', VA], bon: ['#f0e8dc', '#d82c40', '#ffffff', '#4868c0'], cay: ['cau', '#488c50', '#f0e8dc'], tg: ['gac', '#2c3c78', '#fbf6ec'], da: ['bigben', '#e8c890', '#3c5478'], le: ['#e8e0d4', '#d8d0c4', '#c8c0b8', '#a8a098'], quay: ['#2c3c78', VA, '#fbf6ec'], kb: ['#fbf6ec', '#e0b048', '#2c3c78'], rua: ['#e0e8f4', '#2c3c78'],
         nu: { ao: '#2c3c88', quan: '#2c3c88', giay: VA, kieu: 'bui', non: 'vuong', mnon: '#e8ecf8', mnon2: '#58b8f0', tp: { co: 'hat', mco: '#ffffff', cheo: '#d83848', vat: ['#2c3c88', 9.4, 10], hoa: '#90a8f0', vien: VA, dai: VA } }, nam: { ao: '#b81c30', quan: TR, giay: DEN, dai: 1, toc: '#e8e4dc', tp: { co: 'ren', cuc2: VA, mtay: VA, vai: VA, vat: ['#b81c30', 5, 7.6], xe: 1, vien: VA } }, bep: { mnon: '#b81c30' }, bv: { ao: '#d01c30', quan: '#2c2848', giay: DEN, dai: 1, non: 'gau', mnon: '#2c2438', mnon2: VA, tp: { co: 'dung', mco: '#2c3c78', cuc: VA, dai: '#ffffff', khoa: VA, mtay: '#2c3c78', vai: VA } }, chu: { ao: '#b81c30', quan: TR, giay: VA, dai: 1, non: 'vuong', mnon: '#f8c838', mnon2: '#58b8f0', nhung: '#8c2078', tp: { co: 'ren', cheo: '#4878d8', vai: VA, dai: VA, mtay: VA, choang: '#8c1c48', vienC: '#fffaf4' } } } ] },
 
     han: { ten: 'Hàn Quốc', mau: '#388c78', gia: 1, loi: 'Nhà hanok, phố cổ Bukchon, cung điện sắc đan thanh', bac: [
       { ten: 'Nhà hanok', loi: 'Giấy dán hanji, gỗ thông, hũ tương, hanbok mộc', tuong: ['#f8f0e0', '#c8a888', '#8c6048'], op: 'khoi', hoa: ['shoji', '#8c6048'], san: ['go', '#c89860', []], mai: ['cu', '#5c6470', '#e0dcd4', '#5c6470'], cua: ['song', '#8c6048', '#a87858'], tranh: ['dia', '#388c78', '#a8d0c0'], den: ['giay0', '#fff0d0'], ban: ['vuong', '#b87c50', '#8c5840', '#7c4c38'], ghe: ['nem', '#8c6048', '#d8dcc8', '#98a888'], giua: ['bep'],
-        cong: ['gach', '#c8b8a4', '#5c4438', '#e8d8b0', '#5c6470'], bon: ['#a89c90', '#f0a0b8', '#ffffff', '#f8d878'], cay: ['tung', '#58905c'], tg: ['chum', '#6c4438', '#f8f0e0'], da: ['han', '#8c6048', '#5c6470', VA, '#c8a888'], le: ['#d0c4b4', '#c0b4a4', '#b0a294', '#948a80'], quay: ['#98684c', '#e0c898', '#f0e0c4'], bep: ['#f8f0e0', '#8c6048', '#388c78'],
+        cong: ['gach', '#c8b8a4', '#5c4438', '#e8d8b0', '#5c6470'], bon: ['#a89c90', '#f0a0b8', '#ffffff', '#f8d878'], cay: ['tung', '#58905c'], tg: ['chum', '#6c4438', '#f8f0e0'], da: ['han', '#8c6048', '#5c6470', VA, '#c8a888'], le: ['#d0c4b4', '#c0b4a4', '#b0a294', '#948a80'], quay: ['#98684c', '#e0c898', '#f0e0c4'], kb: ['#f8f0e0', '#8c6048', '#388c78'],
         nu: { ao: '#fbf4e4', quan: '#d87868', giay: '#f0e0d0', kieu: 'duoi', dai: 1, tp: { co: 'cheo', mco: '#d87868', ruy: '#d87868', vat: ['#d87868', 12, 10.6], xep: 9, tay: 3.2 } }, nam: { ao: '#f4ece0', quan: '#e8dccc', giay: '#8c6848', dai: 1, tp: { co: 'cheo', mco: TR, gile: '#5c7c90', cuc: VA, tay: 3 } }, bep: { ao: '#f8f0e0', non: 'khan', mnon: '#388c78' }, bv: { ao: '#5c6c80', quan: '#e8dccc', dai: 1, non: 'gat', mnon: DEN, mnon2: '#5c4868', tp: { co: 'cheo', mco: TR, dai: '#8c3c40', vat: ['#5c6c80', 6, 8] } }, chu: { ao: '#98b8a8', quan: '#e8dccc', dai: 1, non: 'gat', mnon: DEN, mnon2: '#5c4868', tp: { co: 'cheo', mco: TR, ruy: '#5c8070', vat: ['#98b8a8', 9, 8.6], tay: 3.8 } } },
       { ten: 'Phố cổ Bukchon', loi: 'Cột đỏ, cửa xanh, đèn lụa hai màu, hanbok rực rỡ', tuong: ['#fbf0dc', '#a85448', '#7c3c38'], op: 'khoi', hoa: ['hoaN', '#f0a0b0', '#88c0a0'], diem: ['dan', '#48a088', '#e86858', '#4878b8'], san: ['xuong', '#c08c5c', []], vs: ['hoi', '#7c3c38', '#48a088'], mai: ['cu', '#4c5868', '#f0ece4', '#4c5868'], cua: ['hoi', '#2c8070', '#a83c38'], tranh: ['cuon', '#7c3c38', '#88c0a0', '#fffaf0', '#f07890'], den: ['han', '#e04848'], ban: ['cham', '#98503c', '#e0b058', '#7c3c38'], ghe: ['minh', '#8c4438', '#f088a0', '#e0b058'], chay: ['#48a088', '#f8d8a0'], giua: ['hoa', '#f07890', '#88b8a0'],
-        cong: ['bai', '#b84440', '#2c8070', '#f0d080', '#4c5868'], bon: ['#98503c', '#f07898', '#f8d050', '#88c8f0'], cay: ['dao', '#f8a0b8', '#fcc8d4'], tg: ['nghe', '#c8c8c0', '#a8a098', '#f0d080'], da: ['han', '#b84440', '#4c5868', VA, '#48a088'], le: ['#d8c8b8', '#c8b4a4', '#b8a494', '#988880'], quay: ['#8c3c38', '#f0d080', '#f8e4c8'], bep: ['#fbf0dc', '#a85448', '#48a088'],
+        cong: ['bai', '#b84440', '#2c8070', '#f0d080', '#4c5868'], bon: ['#98503c', '#f07898', '#f8d050', '#88c8f0'], cay: ['dao', '#f8a0b8', '#fcc8d4'], tg: ['nghe', '#c8c8c0', '#a8a098', '#f0d080'], da: ['han', '#b84440', '#4c5868', VA, '#48a088'], le: ['#d8c8b8', '#c8b4a4', '#b8a494', '#988880'], quay: ['#8c3c38', '#f0d080', '#f8e4c8'], kb: ['#fbf0dc', '#a85448', '#48a088'],
         nu: { ao: '#f8d850', quan: '#d83860', giay: '#f0f0f0', kieu: 'duoi', dai: 1, hoaT: '#f07898', tp: { co: 'cheo', mco: TR, ruy: '#d83860', vat: ['#e04878', 12, 11], xep: 9, dot: VA, vien: '#f8d850', mtay: '#48a088', tay: 3.4 } }, nam: { ao: '#5088c0', quan: '#f0e8dc', giay: DEN, dai: 1, non: 'gat', mnon: DEN, mnon2: '#5c4868', tp: { co: 'cheo', mco: TR, gile: '#3c5c98', cuc: VA, hoa: '#90b8e0', vat: ['#5088c0', 7, 8.2], ruy: '#e86858' } }, bep: { ao: '#f0ece0', mnon: '#48a088' }, bv: { ao: '#c83c40', quan: '#3c4878', giay: DEN, dai: 1, non: 'gat', mnon: DEN, mnon2: VA, long: '#e84848', tp: { co: 'cheo', mco: TR, gile: '#2c4478', dai: '#f0c050', vat: ['#2c4478', 6, 8.4], kiem: VA } }, chu: { ao: '#8c68b0', quan: '#f0e8dc', giay: DEN, dai: 1, non: 'gat', mnon: DEN, mnon2: VA, tp: { co: 'cheo', mco: TR, ruy: '#e86858', vat: ['#8c68b0', 9.4, 8.8], hoa: '#c8b0e0', tay: 4 } } },
       { ten: 'Cung Gyeongbok', loi: 'Đan thanh ngũ sắc, ngai vua, áo cổn long bào', tuong: ['#f0dca8', '#b83c38', '#388c78'], op: 'van', hoa: ['gam', '#e0c078', '#e88868'], diem: ['dan', '#2c8c74', '#e84c40', '#3058a8'], san: ['tram', '#d8d4cc', ['#5c8c98']], vs: ['hoi', '#b83c38', '#388c78'], tham: ['#2c5898', VA, '#e84c40'], mai: ['cu', '#388068', '#f4f0e8', '#3c4858'], cua: ['hoi', '#2c8c74', '#e84c40'], tranh: ['song', '#b83c38', '#2c5898'], den: ['han', '#e04848'], ban: ['khoi', '#a83c38', VA, '#2c8c74', 'son'], ghe: ['vua', '#b83c38', '#2c8c74', VA], chay: ['#2c5898', VA], giua: ['hoa', '#f07890', '#f8f4ec'],
-        cong: ['bai', '#c03c38', '#1e3c70', VA, '#388068'], bon: ['#d8d0c4', '#e84868', '#f8d048', '#5890e0'], cay: ['tung', '#3c8c60'], tg: ['nghe', '#d8d4c8', '#a8a49c', '#e84c40'], da: ['han', '#c03c38', '#388068', VA, '#2c8c74'], le: ['#d8d4cc', '#c8c4bc', '#b8b0ac', '#989490'], quay: ['#a83038', VA, '#2c8c74'], bep: ['#f4e4c0', '#b83c38', '#2c5898'], rua: ['#e0ece8', '#2c8c74'],
+        cong: ['bai', '#c03c38', '#1e3c70', VA, '#388068'], bon: ['#d8d0c4', '#e84868', '#f8d048', '#5890e0'], cay: ['tung', '#3c8c60'], tg: ['nghe', '#d8d4c8', '#a8a49c', '#e84c40'], da: ['han', '#c03c38', '#388068', VA, '#2c8c74'], le: ['#d8d4cc', '#c8c4bc', '#b8b0ac', '#989490'], quay: ['#a83038', VA, '#2c8c74'], kb: ['#f4e4c0', '#b83c38', '#2c5898'], rua: ['#e0ece8', '#2c8c74'],
         nu: { ao: '#3c9c68', quan: '#d83048', giay: VA, kieu: 'bui', non: 'phung', mnon: VA, mnon2: '#e84c40', hoaT: '#48a8e0', dai: 1, tp: { co: 'cheo', mco: '#d83048', bo: VA, vien: '#fff0a0', ruy: '#d83048', vat: ['#d83048', 12, 11], dot: VA, vien2: VA, tay: 4.4, mtay: '#f8f4ec', xep: 9 } }, nam: { ao: '#2c5898', quan: TR, giay: DEN, dai: 1, non: 'canh', mnon: DEN, mnon2: '#5c5870', tp: { co: 'tron', mco: TR, bo: '#e8b040', vien: '#fff4d0', vat: ['#2c5898', 9.4, 8.6], dai: '#c83840', khoa: VA, tay: 4 } }, bep: { ao: '#f8f4ec', mnon: '#2c8c74' }, bv: { ao: '#c83038', quan: TR, giay: DEN, dai: 1, non: 'gat', mnon: DEN, mnon2: VA, long: '#38a0d8', tp: { co: 'cheo', mco: TR, gile: '#1e3c70', bo: VA, vien: '#fff0a0', dai: '#3c9c68', vat: ['#1e3c70', 7, 8.6], kiem: VA } }, chu: { ao: '#d02030', quan: TR, giay: DEN, dai: 1, non: 'canh', mnon: DEN, mnon2: VA, tp: { co: 'tron', mco: TR, bo: VA, vien: '#fff0a0', vat: ['#d02030', 9.6, 9], dai: '#3c9c68', khoa: VA, vienD: VA, hoa: '#f88050', tay: 4.2, vai: VA } } } ] },
 
     thai: { ten: 'Thái Lan', mau: '#d87828', gia: 1, loi: 'Chợ nổi, sắc tím Lanna, chùa vàng', bac: [
       { ten: 'Chợ nổi', loi: 'Gỗ tếch, giỏ mây, dừa xanh, áo chàm', tuong: ['#e8c088', '#8c5434', '#6c3c2c'], op: 'van', hoa: ['van'], diem: ['cham', '#f8d080', '#b85830', '#58a890'], san: ['go', '#a87048', []], mai: ['chofa', '#b85830', '#e0a050', '#8c5434'], cua: ['chop', '#58a890', '#f0d8a8'], tranh: ['thuyen', '#8c5434', '#48a8a0'], den: ['may', '#f8d890', '#f8b870'], ban: ['vuong', '#c08850', '#8c5434', '#7c4830'], ghe: ['may', '#7c4830', '#d8a868', '#a87440'], giua: ['hoa', '#c868c0', '#58a890'],
-        cong: ['tre', '#a89048', '#8c4028', '#f8d080', '#b85830'], bon: ['#a86840', '#f888c0', '#f8c048', '#c868c0'], cay: ['co', '#58a050', '#78b858'], tg: ['chum', '#a86848', '#f8c048'], da: ['chedi', '#e8d8b8', '#b85830', '#58a890'], le: ['#c8a080', '#b88c70', '#a87c64', '#8c6854'], quay: ['#8c5030', '#f0c070', '#e8c898'], bep: ['#f0d8a8', '#8c5434', '#d87828'],
+        cong: ['tre', '#a89048', '#8c4028', '#f8d080', '#b85830'], bon: ['#a86840', '#f888c0', '#f8c048', '#c868c0'], cay: ['co', '#58a050', '#78b858'], tg: ['chum', '#a86848', '#f8c048'], da: ['chedi', '#e8d8b8', '#b85830', '#58a890'], le: ['#c8a080', '#b88c70', '#a87c64', '#8c6854'], quay: ['#8c5030', '#f0c070', '#e8c898'], kb: ['#f0d8a8', '#8c5434', '#d87828'],
         nu: { ao: '#f8f0e0', quan: '#a84870', giay: '#c89860', hoaT: '#f888c0', kieu: 'bui', tp: { co: 'tron', mco: '#f0c070', cuc: '#a84870', vat: ['#a84870', 9.4, 7.2], vien: VA, dot: '#f8b048', dai: VA } }, nam: { ao: '#3c5890', quan: '#3c5890', giay: '#c89860', non: 'rom', mnon: '#e8c880', mnon2: '#3c5890', tp: { co: 'tron', mco: '#7c98c8', cuc: TR, dai: '#e05848', ca: undefined, thaD: '#e05848' } }, bep: { ao: '#58a890', non: 'khan', mnon: '#d87828' }, bv: { ao: '#5c7850', quan: '#4c5840', non: 'rom', mnon: '#c8a868', mnon2: '#8c4028', tp: { co: 'khan', mco: '#e05848', dai: '#6c4838' } }, chu: { ao: '#e88838', quan: '#8c4028', giay: '#c89860', tp: { co: 'dung', mco: TR, cuc: TR, hoa: '#f8d080', dai: '#58a890', thaD: '#58a890' } } },
       { ten: 'Lanna', loi: 'Tím hoàng hôn, vàng ánh, ô giấy, sườn Thái', tuong: ['#b890d0', '#7c3c28', '#5c2c5c'], op: 'o', opM: VA, hoa: ['gam', '#d8b8e8', '#f8d878'], diem: ['la', VA, '#6c2c7c', '#f8a858'], san: ['xuong', '#a86440', []], vs: ['thoi', VA, '#5c2c5c'], mai: ['chofa', '#8c4c98', VA, VA], cua: ['nhon', '#7c3c28', VA], tranh: ['tham', '#6c2c7c', '#f08838', '#f8d878'], den: ['thai', '#b848a8', '#f08838'], ban: ['cham', '#8c4830', VA, '#6c3028'], ghe: ['nem', '#7c3c28', '#9c4cb0', VA], chay: ['#8c3c9c', VA], giua: ['hoa', '#d878e0', VA],
-        cong: ['thai', '#8c3c28', '#6c2c7c', VA, '#8c4c98'], bon: ['#8c4830', '#c868d8', '#f8b848', '#f888c0'], cay: ['co', '#48985c', '#70b868'], tg: ['voi', '#c8c0cc', '#8c4830', '#8c3c9c'], da: ['chedi', VA, '#f0e4d0', '#8c3c9c'], le: ['#d0b0a0', '#c09c90', '#b08c80', '#90746c'], quay: ['#6c2c5c', VA, '#f0dcc0'], bep: ['#ecdcf0', '#7c3c28', '#8c3c9c'],
+        cong: ['thai', '#8c3c28', '#6c2c7c', VA, '#8c4c98'], bon: ['#8c4830', '#c868d8', '#f8b848', '#f888c0'], cay: ['co', '#48985c', '#70b868'], tg: ['voi', '#c8c0cc', '#8c4830', '#8c3c9c'], da: ['chedi', VA, '#f0e4d0', '#8c3c9c'], le: ['#d0b0a0', '#c09c90', '#b08c80', '#90746c'], quay: ['#6c2c5c', VA, '#f0dcc0'], kb: ['#ecdcf0', '#7c3c28', '#8c3c9c'],
         nu: { ao: '#a048b8', quan: '#6c2c7c', giay: VA, hoaT: '#f8d878', kieu: 'bui', tram: VA, tp: { co: 'hat', mco: VA, cheo: '#f0a0e0', vien: VA, vat: ['#6c2c7c', 9.8, 7.2], dot: '#f08838', truoc: '#b868c8', dai: VA } }, nam: { ao: TR, quan: '#3c4c98', giay: TR, dai: 1, tp: { co: 'dung', mco: TR, cuc: VA, dai: '#a048b8', vienD: VA, vat: ['#3c4c98', 4, 7.4], vien: '#3c4c98' } }, bep: { ao: '#f0a848', mnon: '#8c3c9c' }, bv: { ao: '#7c3068', quan: '#3c2848', dai: 1, non: 'quanD', mnon: '#f0a030', tp: { co: 'dung', mco: VA, cuc: VA, dai: VA, kiem: VA } }, chu: { ao: '#f8f0e0', quan: '#8c3c9c', giay: TR, dai: 1, tp: { co: 'dung', mco: VA, cuc: VA, cheo: '#a048b8', vien: VA, vat: ['#8c3c9c', 5, 7.6], dai: VA, khoa: '#e84858' } } },
       { ten: 'Chùa Vàng', loi: 'Tháp vàng, kính khảm, mũ chada, voi trắng', tuong: ['#f8d468', '#2c5898', '#c83838'], op: 'sao', opM: VA, opK: '#3c8c78', hoa: ['gam', '#f0b030', '#e85848'], diem: ['la', '#ffe070', '#b02c38', '#2c8c78'], san: ['sao', '#f8f0dc', ['#2c5898', VA, '#c83838', '#f8e8c0']], vs: ['hoi', '#c83838', VA], tham: ['#b02030', '#ffe070', '#48b098'], mai: ['chofa', '#e87828', '#388c60', VA], cua: ['nhon', VA, '#c83838'], tranh: ['matna', '#388c60', '#f8f0e8'], den: ['thai', '#e04848', '#38a088'], ban: ['khoi', '#b02c38', '#ffe070', '#c8942c', 'son'], ghe: ['vua', '#e0a830', '#2c8c78', '#ffe890'], chay: ['#2c5898', '#ffe070'], giua: ['nen', VA, '#f888c0'],
-        cong: ['thai', '#e0a830', '#b02030', '#ffe070', '#e87828'], bon: [VA, '#f868a8', '#ffffff', '#f8b838'], cay: ['co', '#3c9858', '#60b060'], tg: ['voi', '#fbf6f0', VA, '#c83040'], da: ['chedi', '#f0b830', '#fbf6ec', '#c83838'], le: ['#e8d8c0', '#d8c4a8', '#c8b49c', '#a89884'], quay: ['#b02030', '#ffe070', '#2c8c78'], bep: ['#fbf0d0', '#c83838', '#388c60'], rua: ['#e0f0ec', '#2c8c78'],
+        cong: ['thai', '#e0a830', '#b02030', '#ffe070', '#e87828'], bon: [VA, '#f868a8', '#ffffff', '#f8b838'], cay: ['co', '#3c9858', '#60b060'], tg: ['voi', '#fbf6f0', VA, '#c83040'], da: ['chedi', '#f0b830', '#fbf6ec', '#c83838'], le: ['#e8d8c0', '#d8c4a8', '#c8b49c', '#a89884'], quay: ['#b02030', '#ffe070', '#2c8c78'], kb: ['#fbf0d0', '#c83838', '#388c60'], rua: ['#e0f0ec', '#2c8c78'],
         nu: { ao: '#f0b830', quan: '#2c8c78', giay: VA, kieu: 'dai', non: 'chada', mnon: '#f8c838', mnon2: '#e04858', tp: { co: 'hat', mco: '#ffe890', cheo: '#38a890', vien: '#ffe890', vat: ['#c82c40', 10, 7.6], dot: VA, truoc: VA, dai: '#ffe070' } }, nam: { ao: TR, quan: '#c82c40', giay: TR, dai: 1, tp: { co: 'dung', mco: VA, cuc: VA, mtay: VA, dai: VA, khoa: '#e04858', vat: ['#c82c40', 5, 7.6], vien: VA, vai: VA } }, bep: { ao: '#e87828', mnon: VA }, bv: { ao: '#2c8c78', quan: '#c82c40', giay: VA, dai: 1, non: 'chada', mnon: '#388c60', mnon2: VA, tp: { bo: VA, vien: '#ffe890', vai: VA, dai: VA, khoa: '#e04858', vat: ['#c82c40', 5, 8], dot: VA, kiem: VA } }, chu: { ao: '#f8c838', quan: '#c82c40', giay: VA, dai: 1, non: 'chada', mnon: '#ffd040', mnon2: '#e04858', tp: { co: 'hat', mco: '#fff4b0', cheo: '#c82c40', vien: '#fff0a0', vai: '#ffe070', vat: ['#2c5898', 6, 8], dot: VA, dai: '#fff0a0', choang: '#c82c40', vienC: VA } } } ] },
 
     phap: { ten: 'Pháp', mau: '#4c6cb0', gia: 1.1, loi: 'Quán góc phố Paris, đồng oải hương, điện Versailles', bac: [
       { ten: 'Góc phố Paris', loi: 'Xanh đen, kẽm sáng, ghế mây, áo sọc và mũ nồi', tuong: ['#f4e8d0', '#2c4868', '#1e3048'], op: 'o', opM: '#c8a458', hoa: ['soc', '#ecdcbc', '#d8c094'], san: ['caro', '#f0ece4', ['#f0ece4', '#4c5468']], mai: ['phang', '#3c5878', '#c8a458', null, 'tron'], cua: ['chop', '#2c4868', '#f8f0dc'], tranh: ['bang', '#2c4868'], den: ['bong', '#2c4868', '#c83c40'], ban: ['tron', '#f4f0e8', '#c8a458', '#3a3c48', 'da'], ghe: ['may', '#8c5c3c', '#f4ecd8', '#c83c40'], giua: ['ruou', '#3c6c48', '#c02c48'],
-        cong: ['sat', '#2c4838', '#1e3048', '#c8a458', '#e04858'], bon: ['#2c4868', '#e04050', '#f8f0e8', '#f05868'], cay: ['bang', '#68a050', '#a8c868'], tg: ['cau', '#4c9050', '#2c4868'], da: ['eiffel', '#7c6858'], le: ['#b8b4b0', '#a8a4a0', '#98928e', '#7c7874'], quay: ['#2c4868', '#c8a458', '#f0e8dc'], bep: ['#f4f0e4', '#2c4868', '#c83c40'],
+        cong: ['sat', '#2c4838', '#1e3048', '#c8a458', '#e04858'], bon: ['#2c4868', '#e04050', '#f8f0e8', '#f05868'], cay: ['bang', '#68a050', '#a8c868'], tg: ['cau', '#4c9050', '#2c4868'], da: ['eiffel', '#7c6858'], le: ['#b8b4b0', '#a8a4a0', '#98928e', '#7c7874'], quay: ['#2c4868', '#c8a458', '#f0e8dc'], kb: ['#f4f0e4', '#2c4868', '#c83c40'],
         nu: { ao: '#fbf8f0', soc: '#2c4878', quan: '#3a3c50', giay: '#c83c40', non: 'noi', mnon: '#d03040', dai: 1, kieu: 'dai', tp: { co: 'khan', mco: '#d03040', vat: ['#3a3c50', 7, 8] } }, nam: { ao: '#fbf8f0', soc: '#2c4878', quan: '#3a3c50', giay: DEN, non: 'noi', mnon: '#2c3450', dai: 1, tap: '#ffffff', tp: { co: 'khan', mco: '#d03040' } }, bep: { mnon: '#d03040', soc: null }, bv: { ao: '#2c4878', quan: '#2c3450', giay: DEN, dai: 1, non: 'dong', mnon: '#2c4878', tp: { co: 'dung', cuc2: VA, vai: '#d03040', dai: DEN, khoa: VA } }, chu: { ao: '#3a3c50', quan: '#3a3c50', giay: DEN, dai: 1, non: 'noi', mnon: '#3a3c50', tp: { gile: '#3a3c50', co: 'no', mco: '#d03040', cuc: VA } } },
       { ten: 'Đồng oải hương', loi: 'Tường đá mật ong, tím oải hương, mũ rơm', tuong: ['#f4dcac', '#d8b080', '#9880b8'], op: 'khoi', hoa: ['hoaN', '#a888d0', '#c8b0e4'], diem: ['la', '#fbf4e4', '#a890c8', '#88a868'], san: ['daT', '#e0b890', ['#c09870']], mai: ['ngoi', '#d88860', '#f0b888', '#d88860'], cua: ['chop', '#8c94c8', '#fbf4e4'], tranh: ['vongHoa', '#a070c8', '#d0b8ec'], den: ['bong', '#9880b8', '#88a868'], ban: ['khan', '#fbf8ec', '#a888d0', '#a87c58', '', '#dcd0f0'], ghe: ['bau', '#f4ecdc', '#b8a0dc', 1], giua: ['hoa', '#a070c8', '#f4ecdc'],
-        cong: ['vom', '#e8c898', '#8c70b0', '#fbf4e4'], bon: ['#d8b080', '#a070d0', '#b890e0', '#8858c0'], cay: ['bach', '#5c9058'], tg: ['coT', '#f0dcb8', '#d8b080', '#88a868', '#a070d0'], da: ['eiffel0'], vuon: ['oai', '#9868c8', '#b890e0'], le: ['#e0c8a8', '#d0b494', '#c4a688', '#a89074'], quay: ['#b898d0', '#fbf4e4', '#f4e4c8'], bep: ['#fbf0d8', '#9880b8', '#a070c8'],
+        cong: ['vom', '#e8c898', '#8c70b0', '#fbf4e4'], bon: ['#d8b080', '#a070d0', '#b890e0', '#8858c0'], cay: ['bach', '#5c9058'], tg: ['coT', '#f0dcb8', '#d8b080', '#88a868', '#a070d0'], da: ['eiffel0'], vuon: ['oai', '#9868c8', '#b890e0'], le: ['#e0c8a8', '#d0b494', '#c4a688', '#a89074'], quay: ['#b898d0', '#fbf4e4', '#f4e4c8'], kb: ['#fbf0d8', '#9880b8', '#a070c8'],
         nu: { ao: '#b090dc', quan: '#b090dc', giay: '#f4ecdc', non: 'rom', mnon: '#f0d898', mnon2: '#8c5cb8', hoaT: '#a070d0', kieu: 'dai', tp: { co: 'tron', mco: TR, vat: ['#b090dc', 8.4, 9.8], hoa: '#f0e4ff', vien: TR, dai: TR, noL: TR } }, nam: { ao: '#fbf8ec', quan: '#c8b090', giay: '#8c6448', non: 'rom', mnon: '#f0d898', mnon2: '#8c5cb8', dai: 1, tp: { gile: '#98a878', co: 'no', mco: '#8c5cb8', cuc: TR } }, bep: { mnon: '#a070c8' }, bv: { ao: '#8ca0c0', quan: '#5c6c88', dai: 1, non: 'luoi', mnon: '#5c6c88', tp: { co: 'dung', cuc2: TR, dai: '#8c6448' } }, chu: { ao: '#8c6cb0', quan: '#e8dcc4', giay: '#8c6448', dai: 1, non: 'rom', mnon: '#f0d898', mnon2: '#88a868', tp: { co: 'khan', mco: '#f0d878', cuc2: VA } } },
       { ten: 'Điện Versailles', loi: 'Gương vàng, xanh hoàng gia, váy bồng, tóc trắng', tuong: ['#e4ecf4', '#fbf8f0', '#e8b848'], op: 'o', opM: VA, hoa: ['o', '#e8b848', '#a8c4e0'], diem: ['cham', VA, '#fbf8f0', '#f0a8b8'], san: ['parquet', '#d0a070', []], vs: ['thoi', VA, '#8c5c3c'], tham: ['#2c58a8', '#ffe070', '#fff8dc'], mai: ['phang', '#fbf4e8', '#e8b848', null, 'can'], cua: ['rem', '#e8b848', '#4878c0'], tranh: ['guong', '#f0c050'], den: ['chum', VA], ban: ['tien', '#fbf8f4', '#e8b848', '#e8b848', 'da'], ghe: ['vua', '#f0c860', '#7ca4d8', '#fff8dc'], giua: ['nen', VA, '#f8a8b8'],
-        cong: ['sat', '#e0a830', '#2c58a8', '#ffe070', '#f0c050'], bon: ['#fbf4e8', '#f8a0b8', '#ffffff', '#88b0e8'], cay: ['cau', '#48945c', '#fbf4e8'], tg: ['nuoc', '#fbf4e8', VA], da: ['eiffel', '#d8a030', 1], le: ['#f0e8dc', '#e0d4c4', '#d0c4b4', '#b0a498'], quay: ['#4878c0', '#ffe070', '#fbf8f0'], bep: ['#fbf8f0', '#e8b848', '#4878c0'], rua: ['#e4ecf4', '#7ca4d8'],
+        cong: ['sat', '#e0a830', '#2c58a8', '#ffe070', '#f0c050'], bon: ['#fbf4e8', '#f8a0b8', '#ffffff', '#88b0e8'], cay: ['cau', '#48945c', '#fbf4e8'], tg: ['nuoc', '#fbf4e8', VA], da: ['eiffel', '#d8a030', 1], le: ['#f0e8dc', '#e0d4c4', '#d0c4b4', '#b0a498'], quay: ['#4878c0', '#ffe070', '#fbf8f0'], kb: ['#fbf8f0', '#e8b848', '#4878c0'], rua: ['#e4ecf4', '#7ca4d8'],
         nu: { ao: '#88b4e8', quan: '#88b4e8', giay: VA, toc: '#f4f0ec', kieu: 'bui', hoaT: '#f8a0b8', tram: VA, tp: { co: 'hat', mco: '#ffffff', vat: ['#88b4e8', 9.8, 12.4], truoc: '#fff0f4', vien: '#f0c050', hoa: '#ffffff', dai: '#f8a0b8', noL: '#f8a0b8', mtay: '#ffffff' } }, nam: { ao: '#2c58a8', quan: TR, giay: DEN, toc: '#f4f0ec', kieu: 'duoi', dai: 1, tp: { co: 'ren', gile: '#f0e0b0', cuc2: VA, mtay: '#ffffff', vat: ['#2c58a8', 7, 8.4], xe: 1, vien: VA } }, bep: { mnon: '#2c58a8' }, bv: { ao: '#2c58a8', quan: '#d83040', giay: DEN, toc: '#f4f0ec', dai: 1, non: 'ba', mnon: '#2c2c48', mnon2: VA, tp: { co: 'ren', cheo: '#ffffff', vien: '#ffffff', mtay: '#d83040', vat: ['#2c58a8', 6, 8.2], vai: VA, dai: '#ffffff', khoa: VA, kiem: VA } }, chu: { ao: '#f0c050', quan: TR, giay: '#d83040', toc: '#6c4438', kieu: 'dai', dai: 1, non: 'vuong', mnon: '#ffd040', mnon2: '#e04858', nhung: '#2c58a8', tp: { co: 'ren', cuc2: '#d83040', mtay: '#ffffff', hoa: '#fff0a0', vat: ['#f0c050', 6, 9], vien: '#d83040', choang: '#2c50a0', vienC: '#fffaf4' } } } ] },
 
     hylap: { ten: 'Hy Lạp', mau: '#2878c8', gia: 1.1, loi: 'Làng chài, đảo Santorini, đền thần Olympus', bac: [
       { ten: 'Làng chài', loi: 'Vôi trắng, gỗ xanh, lưới cá, ghế cói', tuong: ['#f8f8f4', '#a8d4e8', '#3888c0'], op: 'van', hoa: ['tron'], san: ['daT', '#c8c4bc', ['#f8f8f4']], mai: ['phang', '#f8f8f4', '#3888c0', null, 'tron'], cua: ['chop', '#3888c0', '#fbfcff'], tranh: ['thuyen', '#3888c0', '#2878b0'], den: ['bong', '#3888c0', '#e8b048'], ban: ['vuong', '#f4f4f0', '#3888c0', '#3888c0', 'dan'], ghe: ['may', '#3888c0', '#e8cc90', '#c8a468'], giua: ['hoa', '#f05890', '#f8f8f4'],
-        cong: ['vom', '#f8f8f4', '#3888c0', '#3888c0'], bon: ['#f8f8f4', '#f05088', '#f878a8', '#e83878'], cay: ['oliu', '#88a068', '#a8b888'], tg: ['chum', '#d88858', '#f05088'], da: ['coixay', '#3888c0'], le: ['#e0dcd4', '#d0ccc4', '#ccc8c4', '#f8f8f4'], quay: ['#3888c0', '#fbfcff', '#e8cc90'], bep: ['#f8f8f4', '#3888c0', '#3888c0'],
+        cong: ['vom', '#f8f8f4', '#3888c0', '#3888c0'], bon: ['#f8f8f4', '#f05088', '#f878a8', '#e83878'], cay: ['oliu', '#88a068', '#a8b888'], tg: ['chum', '#d88858', '#f05088'], da: ['coixay', '#3888c0'], le: ['#e0dcd4', '#d0ccc4', '#ccc8c4', '#f8f8f4'], quay: ['#3888c0', '#fbfcff', '#e8cc90'], kb: ['#f8f8f4', '#3888c0', '#3888c0'],
         nu: { ao: '#fbfcff', quan: '#3888c0', giay: '#c89860', non: 'khan', mnon: '#3888c0', tp: { co: 'tron', mco: '#3888c0', vat: ['#3888c0', 8, 8.8], vien: '#fbfcff', dai: '#e04848' } }, nam: { ao: '#fbfcff', quan: '#3c4868', giay: DEN, non: 'luoi', mnon: '#2c3450', dai: 1, tp: { co: 'no', mco: '#fbfcff', gile: '#2c5888', dai: '#d83c40', thaD: '#d83c40' } }, bep: { mnon: '#3888c0' }, bv: { ao: '#2c5888', quan: '#fbfcff', dai: 1, non: 'noi', mnon: '#fbfcff', tp: { co: 'khan', mco: '#d83c40', cuc2: VA } }, chu: { ao: '#fbfcff', soc: '#3888c0', quan: '#2c3450', dai: 1, non: 'mu', mnon: '#fbfcff', tp: { co: 'khan', mco: '#d83c40' } } },
       { ten: 'Santorini', loi: 'Vòm xanh biển, tường trắng, hoa giấy hồng', tuong: ['#ffffff', '#2878c8', '#b8dcf4'], op: 'sao', opM: '#fbfcff', opK: '#88c8f0', hoa: ['vom', '#b8dcf4', '#e0f0fb'], san: ['bong', '#fbfcff', ['#2878c8', '#88c8f0', '#2878c8', 1]], vs: ['song', '#2878c8', '#2878c8'], mai: ['phang', '#ffffff', '#b8dcf4', '#2878c8', 'tron'], cua: ['vom', '#ffffff', '#2878c8'], tranh: ['dia', '#2878c8', '#f0c050'], den: ['maroc', '#58b0f0', '#f8f0d8'], ban: ['tron', '#ffffff', '#2878c8', '#ffffff', 'sao', ['#88c8f0', '#2878c8', '#f0c050']], ghe: ['bau', '#ffffff', '#2878c8', 1], giua: ['hoa', '#f04890', '#2878c8'],
-        cong: ['vom', '#ffffff', '#2878c8', '#b8dcf4', '#2878c8'], bon: ['#ffffff', '#f04890', '#f870b0', '#e82878'], cay: ['dao', '#f04890', '#f878b0'], tg: ['binh', '#ffffff', '#b8dcf4', '#2878c8', '#f04890'], da: ['coixay', '#2878c8', '#2878c8'], le: ['#f4f4f4', '#e8ecf0', '#e0e4e8', '#a8c8e0'], quay: ['#2878c8', '#ffffff', '#ffffff'], bep: ['#ffffff', '#2878c8', '#2878c8'], rua: ['#ffffff', '#88c8f0'],
+        cong: ['vom', '#ffffff', '#2878c8', '#b8dcf4', '#2878c8'], bon: ['#ffffff', '#f04890', '#f870b0', '#e82878'], cay: ['dao', '#f04890', '#f878b0'], tg: ['binh', '#ffffff', '#b8dcf4', '#2878c8', '#f04890'], da: ['coixay', '#2878c8', '#2878c8'], le: ['#f4f4f4', '#e8ecf0', '#e0e4e8', '#a8c8e0'], quay: ['#2878c8', '#ffffff', '#ffffff'], kb: ['#ffffff', '#2878c8', '#2878c8'], rua: ['#ffffff', '#88c8f0'],
         nu: { ao: '#ffffff', quan: '#ffffff', giay: VA, kieu: 'dai', hoaT: '#f04890', tp: { co: 'tron', mco: '#2878c8', vat: ['#ffffff', 9.4, 9], dot: '#2878c8', vien: '#2878c8', dai: '#2878c8', thaD: '#2878c8' } }, nam: { ao: '#58a8e0', quan: '#ffffff', giay: '#c89860', dai: 1, tp: { co: 'tron', mco: '#ffffff', cuc: '#ffffff', dai: '#2878c8', mtay: '#ffffff' } }, bep: { mnon: '#2878c8' }, bv: { ao: '#ffffff', quan: '#2c4878', dai: 1, non: 'dong', mnon: '#ffffff', tp: { co: 'dung', mco: '#2c4878', cuc2: VA, vai: VA, dai: '#2c4878', khoa: VA } }, chu: { ao: '#2878c8', quan: '#ffffff', giay: '#c89860', dai: 1, non: 'rom', mnon: '#f0dca8', mnon2: '#2878c8', tp: { co: 'khan', mco: '#f04890', cuc: '#ffffff' } } },
       { ten: 'Đền Olympus', loi: 'Cẩm thạch, cột trụ, vàng lá nguyệt quế, áo chiton', tuong: ['#f4f0e8', '#e8e0d4', '#e0b048'], op: 'da', hoa: ['khoi'], diem: ['hoi', VA, '#2c6cb0'], san: ['thoi', '#fbf8f0', ['#fbf8f0', '#d0dce8', VA]], vs: ['hoi', '#2c6cb0', VA], tham: ['#2c5ca8', '#ffe070', '#ffffff'], mai: ['phang', '#f4f0e8', VA, null, 'tg'], cua: ['vom', '#f4f0e8', VA], tranh: ['khien', '#c89030', '#f8d878'], den: ['dau', VA, VA], ban: ['tien', '#fbf8f4', VA, '#e8e0d4', 'da'], ghe: ['vua', '#f4f0e8', '#3c78c0', VA], giua: ['ruou', '#c87848', '#a82c50'],
-        cong: ['da', '#fbf8f0', '#2c5ca8', VA], bon: ['#f4f0e8', '#ffffff', '#f8d868', '#88b0e8'], cay: ['bach', '#4c8858'], tg: ['lua', '#f4f0e8', '#e0b048'], da: ['den', '#fbf8f0', VA, '#2c6cb0'], le: ['#f0ece4', '#e0dcd4', '#d4ccc4', '#b8b0a8'], quay: ['#f4f0e8', VA, '#fbf8f4'], bep: ['#f8f4ec', VA, '#2c5ca8'], rua: ['#e8f0f4', '#2c6cb0'],
+        cong: ['da', '#fbf8f0', '#2c5ca8', VA], bon: ['#f4f0e8', '#ffffff', '#f8d868', '#88b0e8'], cay: ['bach', '#4c8858'], tg: ['lua', '#f4f0e8', '#e0b048'], da: ['den', '#fbf8f0', VA, '#2c6cb0'], le: ['#f0ece4', '#e0dcd4', '#d4ccc4', '#b8b0a8'], quay: ['#f4f0e8', VA, '#fbf8f4'], kb: ['#f8f4ec', VA, '#2c5ca8'], rua: ['#e8f0f4', '#2c6cb0'],
         nu: { ao: '#fffdf8', quan: '#fffdf8', giay: VA, kieu: 'bui', non: 'nguyet', mnon: VA, mnon2: '#ffe890', tp: { co: 'hat', mco: VA, cheo: '#a8d0f4', vien: VA, vat: ['#fffdf8', 10, 8.6], xep: 9, dot: VA, dai: VA } }, nam: { ao: '#fffdf8', quan: '#f2bd92', giay: '#c89030', non: 'nguyet', mnon: '#68a858', mnon2: '#98c878', tp: { cheo: '#3c78c8', vien: VA, vat: ['#fffdf8', 6, 8.4], xep: 9, dai: VA, mtay: VA } }, bep: { mnon: VA }, bv: { ao: '#c89030', quan: '#f2bd92', giay: '#c89030', non: 'hy', mnon: '#d8a038', mnon2: '#d83040', tp: { bo: '#e8c060', vien: '#8c5c20', vat: ['#b83040', 5, 8.6], xep: 9, choang: '#c82838', vienC: VA, kiem: VA } }, chu: { ao: '#fffdf8', quan: '#fffdf8', giay: VA, non: 'nguyet', mnon: '#ffd040', mnon2: '#fff0a0', dai: 1, tp: { cheo: '#7c48b8', vien: VA, vat: ['#fffdf8', 10, 9], xep: 9, dot: VA, dai: VA, choang: '#7c48b8', vienC: VA } } } ] },
 
     arap: { ten: 'Ả Rập', mau: '#1c8c90', gia: 1.1, loi: 'Lều sa mạc, chợ Ma-rốc, cung điện nghìn lẻ một đêm', bac: [
       { ten: 'Lều sa mạc', loi: 'Vải dệt đỏ cát, đệm tròn, chà là, khăn trùm', tuong: ['#ecc890', '#a8483c', '#7c3430'], op: 'o', opM: '#f0c878', hoa: ['soc', '#e0b070', '#c87850'], diem: ['la', '#f8e0b0', '#a8483c', '#2c8c88'], san: ['daT', '#dcb480', ['#c89c68']], vs: ['thoi', '#a8483c', '#7c3430'], tham: ['#a83c38', '#f0c878', '#2c8c88'], mai: ['phang', '#dca870', '#a8483c', null, 'rang'], cua: ['nhon', '#8c5038', '#a8483c'], tranh: ['tham', '#a83c38', '#2c8c88', '#f0d090'], den: ['maroc', '#f8c860', '#f09050'], ban: ['tron', '#c89048', '#f0c868', '#8c5038', 'sao', ['#a83c38', '#f0c868', '#2c8c88']], ghe: ['puf', '#a8483c', '#e8c078', '#f0c868'], giua: ['tra', '#e0b050', '#fff0c0'],
-        cong: ['nhon', '#dca870', '#a8483c', '#f0d090'], bon: ['#c88858', '#f08848', '#f8d058', '#e85848'], cay: ['co', '#78a050', '#98b860'], tg: ['chum', '#c87848', '#f8d058'], da: ['minaret', '#e0b478', '#a8483c', '#f0d090'], le: ['#e0bc88', '#d4ac78', '#cca470', '#b89060'], quay: ['#8c4438', '#f0c868', '#e8c890'], bep: ['#f0d8a8', '#8c5038', '#a8483c'],
+        cong: ['nhon', '#dca870', '#a8483c', '#f0d090'], bon: ['#c88858', '#f08848', '#f8d058', '#e85848'], cay: ['co', '#78a050', '#98b860'], tg: ['chum', '#c87848', '#f8d058'], da: ['minaret', '#e0b478', '#a8483c', '#f0d090'], le: ['#e0bc88', '#d4ac78', '#cca470', '#b89060'], quay: ['#8c4438', '#f0c868', '#e8c890'], kb: ['#f0d8a8', '#8c5038', '#a8483c'],
         nu: { ao: '#b84840', quan: '#b84840', giay: '#c89860', kieu: 'dai', non: 'trum', mnon: '#f0d8a0', mnon2: VA, tp: { co: 'hat', mco: VA, nep: '#f0c868', vat: ['#b84840', 9.8, 8.8], vien: '#f0c868', dot: '#2c8c88', dai: '#2c8c88' }, dai: 1 }, nam: { ao: '#fbf4e4', quan: '#fbf4e4', giay: '#a87848', non: 'aRap', mnon: '#fbf8f0', mnon2: '#d84848', dai: 1, tp: { nep: '#e8d8b8', vat: ['#fbf4e4', 9.8, 8.4], dai: '#a8483c' } }, bep: { ao: '#e8d0a0', non: 'quanD', mnon: '#fbf4e4', mnon2: VA }, bv: { ao: '#3c3848', quan: '#3c3848', giay: DEN, dai: 1, non: 'quanD', mnon: '#3c3848', mnon2: VA, tp: { dai: '#a8483c', vat: ['#3c3848', 7, 8], kiem: VA } }, chu: { ao: '#c89850', quan: '#fbf4e4', dai: 1, non: 'aRap', mnon: '#fbf8f0', tp: { nep: '#fbf4e4', vien: VA, vat: ['#c89850', 9.8, 9], tay: 3.8, mtay: VA } } },
       { ten: 'Chợ Ma-rốc', loi: 'Gạch zellige xanh ngọc, vòm lá, mũ fez, áo kaftan', tuong: ['#e8a078', '#2c8c90', '#8c4838'], op: 'sao', opM: '#f0c050', opK: '#2858a0', hoa: ['tron'], diem: ['cham', '#fff0d0', '#2c8c90', '#f0c050'], san: ['sao', '#f8f0e0', ['#2c8c90', '#2858a0', '#e8a848', '#f8f0e0']], vs: ['thoi', '#2c8c90', '#8c4838'], mai: ['phang', '#d88860', '#2c8c90', null, 'rang'], cua: ['nhon', '#fff0d8', '#2c8c90'], tranh: ['dia', '#2c8c90', '#e8a848'], den: ['maroc', '#58d0c8', '#f0a050', '#d070b8'], ban: ['tron', '#f8f0e0', '#e0a848', '#8c5038', 'sao', ['#2c8c90', '#2858a0', '#e8a848']], ghe: ['puf', '#2c8c90', '#f0b860', '#fff0d0'], giua: ['tra', '#d8e0e8', '#f0c050'],
-        cong: ['nhon', '#e8a078', '#2c8c90', '#fff0d8', null, 'sao'], bon: ['#2c8c90', '#f06848', '#f8b848', '#f05888'], cay: ['co', '#48a060', '#70b868'], tg: ['nuoc', '#f8f0e0', '#2c8c90'], da: ['minaret', '#e8a078', '#2c8c90', '#fff0d8'], le: ['#e8c8a8', '#dcb494', '#d0a488', '#a8806c'], quay: ['#1e7478', '#f0c050', '#f8f0e0'], bep: ['#f8e0c8', '#2c8c90', '#e88848'], rua: ['#e0f4f0', '#2858a0'],
+        cong: ['nhon', '#e8a078', '#2c8c90', '#fff0d8', null, 'sao'], bon: ['#2c8c90', '#f06848', '#f8b848', '#f05888'], cay: ['co', '#48a060', '#70b868'], tg: ['nuoc', '#f8f0e0', '#2c8c90'], da: ['minaret', '#e8a078', '#2c8c90', '#fff0d8'], le: ['#e8c8a8', '#dcb494', '#d0a488', '#a8806c'], quay: ['#1e7478', '#f0c050', '#f8f0e0'], kb: ['#f8e0c8', '#2c8c90', '#e88848'], rua: ['#e0f4f0', '#2858a0'],
         nu: { ao: '#28a0a0', quan: '#28a0a0', giay: VA, kieu: 'dai', hoaT: '#f0a050', dai: 1, tp: { co: 'hat', mco: VA, nep: VA, vat: ['#28a0a0', 10, 9], vien: VA, hoa: '#b8f0e4', dai: VA, khoa: '#e85848', tay: 3.8, mtay: VA } }, nam: { ao: '#fbf4e8', quan: '#a83c40', giay: '#f0c050', dai: 1, non: 'fez', mnon: '#c02c38', mnon2: DEN, tp: { gile: '#a83c40', co: 'tron', mco: VA, cuc2: VA, dai: VA } }, bep: { mnon: '#2c8c90' }, bv: { ao: '#2858a0', quan: '#fbf4e8', giay: DEN, dai: 1, non: 'fez', mnon: '#c02c38', mnon2: VA, tp: { co: 'dung', cuc2: VA, cheo: '#c02c38', vien: VA, dai: '#c02c38', kiem: VA } }, chu: { ao: '#e88838', quan: '#fbf4e8', dai: 1, giay: VA, non: 'fez', mnon: '#8c1c38', mnon2: VA, tp: { nep: VA, vat: ['#e88838', 9.8, 9], hoa: '#ffe0a0', vien: VA, tay: 3.8, mtay: '#2c8c90' } } },
       { ten: 'Nghìn lẻ một đêm', loi: 'Vòm vàng, lam ngọc, lụa tím, khăn vấn đính ngọc', tuong: ['#2c4c98', '#f8f0e0', '#f0c050'], op: 'sao', opM: VA, opK: '#28a0a0', hoa: ['vom', VA, '#3c64b8'], diem: ['cham', '#ffe070', '#1c7c80', '#f0f4ff'], san: ['sao', '#f8f4ec', ['#2c50a0', '#28a0a0', VA, '#f0dca0']], vs: ['hoi', VA, '#1c2c68'], tham: ['#7c2c98', '#ffe070', '#48c8c0'], mai: ['phang', '#f8f0e0', VA, '#28a0a8', 'tron'], cua: ['nhon', VA, '#7c2c98'], tranh: ['tham', '#7c2c98', '#28a0a0', '#ffe070'], den: ['maroc', '#b070f0', '#58d8d0', '#f8c048'], ban: ['cham', '#f8f4ec', '#f0c050', '#1c3478', 'sao', ['#2c50a0', '#28a0a0', VA]], ghe: ['vua', '#f0c050', '#7c2c98', '#ffe890'], giua: ['tra', '#f0c050', '#58d8d0'],
-        cong: ['nhon', '#f8f0e0', '#1c3478', VA, '#28a0a8', 'sao'], bon: ['#f0c050', '#b060e0', '#f868a8', '#ffffff'], cay: ['co', '#3c9860', '#60b868'], tg: ['nuoc', '#f8f0e0', '#2c50a0'], da: ['minaret', '#f8f0e0', '#28a0a8', VA], le: ['#f0e4d0', '#e0d0b8', '#d4c0a8', '#b0a08c'], quay: ['#5c2080', '#ffe070', '#f8f4ec'], bep: ['#f8f0e0', '#28a0a0', '#7c2c98'], rua: ['#e0f4f4', '#2c50a0'],
+        cong: ['nhon', '#f8f0e0', '#1c3478', VA, '#28a0a8', 'sao'], bon: ['#f0c050', '#b060e0', '#f868a8', '#ffffff'], cay: ['co', '#3c9860', '#60b868'], tg: ['nuoc', '#f8f0e0', '#2c50a0'], da: ['minaret', '#f8f0e0', '#28a0a8', VA], le: ['#f0e4d0', '#e0d0b8', '#d4c0a8', '#b0a08c'], quay: ['#5c2080', '#ffe070', '#f8f4ec'], kb: ['#f8f0e0', '#28a0a0', '#7c2c98'], rua: ['#e0f4f4', '#2c50a0'],
         nu: { ao: '#8c3cb0', quan: '#8c3cb0', giay: VA, kieu: 'dai', non: 'phung', mnon: '#ffd850', mnon2: '#58d8d0', hoaT: '#f868a8', dai: 1, tp: { co: 'hat', mco: '#ffe070', nep: '#ffe070', vat: ['#8c3cb0', 10, 9.4], vien: '#ffe070', dot: '#58d8d0', hoa: '#e0b0ff', dai: '#ffe070', khoa: '#58d8d0', tay: 3.8, mtay: '#ffe070' } }, nam: { ao: '#fbf8f0', quan: '#28a0a8', giay: VA, dai: 1, non: 'quanD', mnon: '#fbf8f0', mnon2: '#8c3cb0', ngoc: '#58d8d0', tp: { gile: '#1c3c88', co: 'tron', mco: VA, cuc2: VA, dai: VA, khoa: '#e04858', vat: ['#28a0a8', 5, 8.8], xep: 6 } }, bep: { mnon: '#8c3cb0' }, bv: { ao: '#2c2c50', quan: '#8c2040', giay: VA, dai: 1, non: 'quanD', mnon: '#8c2040', mnon2: VA, long: '#fbf8f0', tp: { bo: VA, vien: '#ffe890', vai: VA, dai: VA, vat: ['#2c2c50', 6, 8.4], vienC: VA, kiem: VA } }, chu: { ao: '#f0c050', quan: '#8c3cb0', giay: VA, dai: 1, non: 'quanD', mnon: '#fffaf0', mnon2: '#f0c050', ngoc: '#e03c58', long: '#58d8d0', tp: { nep: '#8c3cb0', vat: ['#f0c050', 9.8, 9.4], vien: '#8c3cb0', hoa: '#fff4c0', dai: '#8c3cb0', khoa: '#58d8d0', tay: 4, mtay: '#8c3cb0', choang: '#5c2090', vienC: '#ffe070' } } } ] }
   };
   /* ---------- trạng thái: v.gd = {k, b} đang dùng; v.gdCo[k] = [bậc 3, bậc 4, bậc 5] đã mua ---------- */
@@ -18808,8 +18950,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     var op = V.OP[S.op] || V.HOA[S.op] || V.OP.gach, hk = S.hoa[0].replace('0', ''), h1 = V.HOA[hk], hc = S.hoa.slice(1), D = S.diem, df = D && V.DIEM[D[0]], dc = D && D.slice(1);
     return function (a, e, z) { var t = (doc ? e : a) + 900, h = z + H / 2, r; if (h < 22) { r = op(t, h, S.opM || S.tuong[2], S.opK || S.tuong[1]); return r && r.length ? r : typeof r === 'number' ? [S.tuong[1], r] : S.tuong[1]; } if (h < 24.6 || h > H - 3.4) return S.tuong[2]; if (df && h > H - 14.4) return df(t, h - H + 14.4, dc); return h1(t, h, hc); };
   }
-  function bep(S) { var p = S.bep, r = S.rua || [S.bep[0], S.bep[1]], m = { '#f4ecdc': p[0], '#c88850': p[1], '#dcecf0': r[0], '#70a8b8': r[1], '#d84838': p[2], '#4890c8': p[2], '#8c5438': S.tuong[2], '#d89858': p[1], '#f8b838': S.den[1], '#3c9484': S.tuong[2], '#d86844': S.mai[0] === 'phang' ? S.bep[2] : S.mai[1], '#c8583c': S.mai[1], '#f08858': S.mai[2] }; return m; }
-  function mang(S) { var q = S.quay; return { '#c84c38': q[0], '#f0c050': q[1], '#6c2c30': S.tuong[2], '#e85848': S.bep[2], '#8c4434': S.tuong[2], '#8c5438': S.tuong[2] }; }
+  function bep(S) { var p = S.kb, r = S.rua || [S.kb[0], S.kb[1]], m = { '#f4ecdc': p[0], '#c88850': p[1], '#dcecf0': r[0], '#70a8b8': r[1], '#d84838': p[2], '#4890c8': p[2], '#8c5438': S.tuong[2], '#d89858': p[1], '#f8b838': S.den[1], '#3c9484': S.tuong[2], '#d86844': S.mai[0] === 'phang' ? S.kb[2] : S.mai[1], '#c8583c': S.mai[1], '#f08858': S.mai[2], '#d8d0c4': V.tron(p[0], '#e0d4c4', 0.5), '#c4bab0': V.tron(p[1], '#e8dccc', 0.62), '#c8e4ec': V.tron(r[0], '#d4eaf0', 0.5), '#a8d0dc': V.tron(r[1], '#dceef2', 0.6), '#58b8e0': '#58b8e0' }; return m; }
   function quay(S) { var q = S.quay; return { '#a85c3c': q[0], '#f0c050': q[1], '#f4e4c4': q[2] }; }
   function cuaTranh(S, N, truc, a, i) { if (i % 2) V.CUA[S.cua[0]](N, truc, a, S.cua.slice(1)); else V.dan(N, truc, a, 0, 46, function (g) { V.TRANH[S.tranh[0]](g, S.tranh.slice(1)); }); }
   function cot(S, N, w, d, H) { /* cột thật đứng sát tường, có chân và mũ cột */
@@ -18830,11 +18971,11 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     var c = S.tg.slice(1), f = { cay: function (N) { var q = S.cay[0]; if (q === 'co') D3.chauCo(N, 0, 0, 0, S.bon[0]); else if (q === 'cau' || q === 'bach') V.TUONG.cau(N, [S.cay[1], S.bon[0], S.bon[1]]); else if (q === 'dao') { N.tru(0, 0, 0, 7, 10, S.bon[0], { r2: 9 }); N.ong([0, 0, 9], [-2, 2, 24], 1.8, '#6c4838'); for (var i = 0; i < 7; i++) N.trung(Math.cos(i * 2.4) * 8, Math.sin(i * 2.4) * 8, 30 + i % 3 * 5, 7, 7, 5.4, i & 1 ? S.cay[1] : S.cay[2]); } else if (q === 'tre') { N.tru(0, 0, 0, 7, 10, S.bon[0], { r2: 9 }); for (i = 0; i < 6; i++) { N.ong([Math.cos(i) * 4, Math.sin(i) * 4, 9], [Math.cos(i) * 8, Math.sin(i) * 8, 42 + i * 2], 1.3, S.cay[1 + i % 2]); N.trung(Math.cos(i) * 9, Math.sin(i) * 9, 36 + i * 2, 5, 5, 3, '#5ca84c'); } } else D3.chau(N, 0, 0, 0, S.bon[0], S.cay[1], 11); },
       chum: function (N) { if (/chum|binh|vac|nuoc|lua/.test(S.tg[0])) { var g = new K3.Nhom(); V.TUONG[S.tg[0]](g, c); N.gop(g, 0, 0, 0); } else V.TUONG.binh(N, [S.tuong[1], S.quay[0], VA, S.bon[1]]); },
       denda: function (N) { N.hop(0, 0, 3, 15, 15, 6, S.quay[0], { r: 1 }); N.tru(0, 0, 6, 2, 22, S.quay[1]); V.DEN[S.den[0].replace('0', '')](N, 0, 0, 37, S.den[1], 7.4, 0); },
-      tranh: function (N) { for (var i = -1; i < 2; i++) N.hop(i * 11, Math.abs(i) * 3, 23, 11, 2.4, 46, S.quay[0], { v: function (x, y, z) { return Math.abs(x) > 4.6 || Math.abs(z) > 21 ? 0 : Math.abs(z) > 19 ? [S.quay[1], 0] : V.HOA.hoaN(x + 60, z + 60, [S.bon[1], S.bon[2]]) || (z < -12 ? [S.cay[1], 0] : [S.bep[0], 0]); } }); } }[k];
+      tranh: function (N) { for (var i = -1; i < 2; i++) N.hop(i * 11, Math.abs(i) * 3, 23, 11, 2.4, 46, S.quay[0], { v: function (x, y, z) { return Math.abs(x) > 4.6 || Math.abs(z) > 21 ? 0 : Math.abs(z) > 19 ? [S.quay[1], 0] : V.HOA.hoaN(x + 60, z + 60, [S.bon[1], S.bon[2]]) || (z < -12 ? [S.cay[1], 0] : [S.kb[0], 0]); } }); } }[k];
     return f ? function (N, x, y) { var n = new K3.Nhom(); f(n); N.gop(n, (x + 0.5) * T, (y + 0.5) * T, 0); } : null;
   }
   function denTreo(S) { var k = S.den[0].replace('0', ''), m = S.den.slice(1), i = 0; return S.den && function (N, x, y, z, c, r) { V.DEN[k](N, x, y, z, m[i % m.length], r, i++); }; }
-  function bai(v) { var S = dung(v); return S ? { mai: S.mai[1], quay: S.quay[0], phu: S.bep[2], diem: VA } : null; }
+  function bai(v) { var S = dung(v); return S ? { mai: S.mai[1], quay: S.quay[0], phu: S.kb[2], diem: VA } : null; }
 
   /* mẫu nhỏ trong bảng nâng cấp: một góc phòng có bàn, đèn */
   function goc(k, b) {
@@ -18845,7 +18986,246 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     V.ban(n, 0.3, 0.75, S); var D = denTreo(S); D(n, 3.05 * T, 0.5 * T, H - 9, 0, 6.4); D(n, 0.5 * T, 2.6 * T, H - 9, 0, 6.4);
     var g = new K3.Nhom().gop(n, -w * T / 2, -1.45 * T, 0); return K3.anh(K3.dau(g, {}));
   }
-  window.GIAODIEN = { GD: GD, CAN: CAN, BOA: BOA, dung: dung, co: co, gia: gia, mua: mua, mac: mac, datCanh: datCanh, chu: chu, mau: mau, doi: doi, san: san, vach: vach, bep: bep, quay: quay, mang: mang, cuaTranh: cuaTranh, cot: cot, vuon: vuon, doBay: doBay, denTreo: denTreo, bai: bai, goc: goc };
+  window.GIAODIEN = { GD: GD, CAN: CAN, BOA: BOA, dung: dung, co: co, gia: gia, mua: mua, mac: mac, datCanh: datCanh, chu: chu, mau: mau, doi: doi, san: san, vach: vach, bep: bep, quay: quay, cuaTranh: cuaTranh, cot: cot, vuon: vuon, doBay: doBay, denTreo: denTreo, bai: bai, goc: goc };
+})();
+</script>
+<script>
+/* ==================== lau.js: Tầng 2 (sảnh tiệc) và thang lên tầng, từ thang gỗ tới thang máy hoàng gia ==================== */
+/* Tầng 2 là một bản quán riêng (s.pho.life.upper, cờ lau2), cùng cỡ nhà, giao diện và khu với tầng 1 nhưng có sảnh, sân khấu, quầy nước riêng.
+   Bậc thang nằm ở s.pho.life.bacThang, chép sang v.cau để lưới đi lại và hình vẽ cùng dùng. */
+(function () {
+  var K3 = KHOI, D3 = DO3, T = K3.T, b = D3.b, mod = D3.mod, nh = D3.nh, K = KHUNG, A = K.A, N = NUT, Q = QB, fl = Math.floor, abs = Math.abs, max = Math.max, min = Math.min, sin = Math.sin, cos = Math.cos, pi = Math.PI, VA = '#f0c050', DEN = '#2c2438', NAU = '#4a2434', XANH = '#1c7838', CAM = '#a85010';
+  /* thu: xu mỗi bàn ngày thường, tiec: xu mỗi bàn thứ Bảy, Chủ nhật, can: bậc quán */
+  var THANG = [null,
+    { ten: 'Cầu thang gỗ', loi: 'Đi bộ lên, có tay vịn gỗ', gia: 0, can: 3, thu: 12, tiec: 60 },
+    { ten: 'Cầu thang đá', loi: 'Đá sáng, thảm đỏ, tay vịn vàng', gia: 3000, can: 3, thu: 16, tiec: 66 },
+    { ten: 'Thang máy', loi: 'Cabin thép, khách lớn tuổi dễ lên', gia: 12000, can: 4, thu: 23, tiec: 75 },
+    { ten: 'Thang máy kính', loi: 'Bốn mặt kính, nhìn khắp quán', gia: 30000, can: 5, thu: 32, tiec: 86 },
+    { ten: 'Thang máy hoàng gia', loi: 'Dát vàng, mái vòm, thảm nhung', gia: 70000, can: 6, thu: 42, tiec: 100 }], GIA = 9000, LAU = {};
+  function life(s) { return s.pho.life || (s.pho.life = {}); }
+  function up(s) { return s && s.pho && s.pho.life && s.pho.life.upper || null; }
+  function bac(s) { return up(s) ? life(s).bacThang || 1 : 0; }
+  function so(n) { return K.so(n); }
+  function banTren(s) { return up(s).tang[0].do.filter(function (q) { return q.k === 'ban'; }).length; }
+
+  /* ---------- chỗ của thang, sân khấu, quầy nước trên lưới ---------- */
+  LAU.o = function (v, k) {
+    var c = LUAT.C(v), w = min(6, c.w - 9);
+    return k === 'cau' ? { x: 0, y: max(5, min(6, c.d - 6)), w: 2, h: 3 } : k === 'sk' ? { x: fl((c.w - w) / 2) - 1, y: 0, w: w, h: 2 } : { x: c.w - 4, y: 0, w: 4, h: 2 };
+  };
+
+  /* ---------- luật ---------- */
+  function ke(v, moi) { /* kê bàn thẳng hàng trong sảnh, giữ bàn cũ nào còn vừa chỗ */
+    var t = v.tang[0], cu = t.do, c = LUAT.C(v), x, y, d, n = max(1, fl((c.w - 3) / 4)), b0 = (c.w - 3 - 3) / max(1, n - 1), i; t.do = [];
+    cu.forEach(function (q) { if (q.k === 'ban' && moi) return; if (LUAT.datDuoc(v, q, -1)) t.do.push(q); else if (q.k !== 'ban') v.pots.push(q); });
+    for (y = 4; y + 2 <= c.d; y += 3) for (i = 0; i < n; i++) { x = 3 + fl(i * b0); d = { k: 'ban', x: x, y: y }; if (LUAT.datDuoc(v, d, -1)) t.do.push(d); }
+  }
+  /* giữ tầng 2 khớp tầng 1: cỡ nhà, giao diện, gói, bậc đồ. Gọi mỗi lần dựng quán */
+  LAU.dongBo = function (s) {
+    var u = up(s), v = s.canh, t, doi, cu; if (!v) return; if (!u) return; cu = !u.lau2; t = u.tang[0];
+    doi = cu || u.cap !== v.cap || (t.rong || 0) !== (v.tang[0].rong || 0);
+    if (cu) { u.lau2 = 1; u.pots = (u.pots || []).filter(function (q) { return !q.starter && !q.gift; }); if (u.tile === 2 && u.paint === 2) u.tile = u.paint = 0; u.mang = u.xe = null; u.quaHoa = u.quaNa = 0; u.flowerGiven = true; t.treo = {}; t.do = t.do.filter(function (q) { return !q.starter && !q.gift; }); }
+    var capCu = u.cap; u.cap = v.cap; u.tang = [t]; u.dung = 0; u.b = null; u.nv = []; u.cau = v.cau = bac(s); t.rong = v.tang[0].rong || 0; t.loai = v.tang[0].loai; t.da = v.tang[0].da; t.kieu = v.tang[0].kieu;
+    ['gd', 'goi', 'nt', 'up', 'khu', 'nc', 'coat', 'kq', 'ph'].forEach(function (k) { u[k] = v[k] && typeof v[k] === 'object' ? JSON.parse(JSON.stringify(v[k])) : v[k]; });
+    if (doi) ke(u, cu || capCu !== v.cap);
+  };
+  LAU.xay = function (s) {
+    if (up(s) || s.bac < 3 || s.pha === 'ban' || !Q.samDep(s, GIA)) return false;
+    var l = life(s), u = l.upper = JSON.parse(JSON.stringify(s.canh)); u.tang = [Object.assign({}, u.tang[0], { do: [] })]; u.pots = []; l.bacThang = l.bacThang || 1;
+    Q.note(s, 'Xây tầng 2, lắp cầu thang gỗ · ' + so(GIA) + ' xu'); DIEN.dung(s); CANH3.moi(); CANH.moi(); return true;
+  };
+  LAU.nang = function (s) {
+    var c = bac(s), g = THANG[c + 1]; if (!c || !g || s.bac < g.can || s.xu < g.gia || s.pha === 'ban') return false;
+    s.xu -= g.gia; s.tuanNay.khac = (s.tuanNay.khac || 0) + g.gia; life(s).bacThang = c + 1; Q.note(s, 'Thay thang mới: ' + g.ten + ' · ' + so(g.gia) + ' xu'); DIEN.dung(s); return true;
+  };
+  /* tiền tầng 2 mỗi tối: cuối tuần cho thuê tiệc, ngày thường khách lên ngồi, vắng khách thì thu ít */
+  LAU.thu = function (s, khach, cuoi) { var g = THANG[bac(s)], n = g ? banTren(s) : 0; return !g ? 0 : cuoi ? n * g.tiec : Math.round(n * g.thu * min(1, (khach || 0) / 20)); };
+  LAU.bac = bac; LAU.THANG = THANG;
+
+  /* ---------- màu theo giao diện ---------- */
+  function mauCua(v) { var S = window.GIAODIEN && GIAODIEN.dung(v); return S ? { go: S.tuong[2], mat: S.quay[0], vien: S.quay[1], tham: S.kb[2], da: S.kb[0], S: S } : { go: '#8c5438', mat: '#c08048', vien: VA, tham: '#c83c40', da: '#ece4d8', S: null }; }
+
+  /* ---------- hình thang. Gốc ở góc (x, y), rộng 2 dài 3 ô. H là độ cao phải lên, so là số tầng hiện trên cửa ---------- */
+  function thang(n, lv, x, y, H, M, so2, DN) {
+    var i, h, go = lv < 2;
+    if (lv < 3) {
+      var c0 = go ? M.go : M.da, m0 = go ? M.mat : '#f8f4ec', W = 1.36, B = 10, r = go ? M.mat : VA;
+      for (i = 0; i < B; i++) { h = (i + 1) * H / B; b(n, x + 0.06, y + 3 - (i + 1) * 0.3, 0, W, 0.3, h, c0, { kb: 1, v: function (a, e, z, nx, ny, nz) {
+        if (nz > 0.5) return lv > 1 && abs(a) < 0.45 * T ? [M.tham, abs(a) > 0.37 * T ? -0.9 : 0.2] : [m0, 0.3];
+        if (ny > 0.5) return lv > 1 && abs(a) < 0.45 * T ? [M.tham, -0.4] : 0; return 0; } }); }
+      /* má thang: nét xiên song song bậc, dưới có cửa kho nhỏ */
+      for (i = 0; i < B; i++) { h = (i + 1) * H / B; b(n, x + 0.06 + W, y + 3 - (i + 1) * 0.3, 0, 0.05, 0.3, h + 2, go ? M.go : M.da, { kb: 1, v: (function (h2) { return function (a, e, z) { var d = h2 / 2 - z; return d < 4 ? [go ? M.mat : VA, 0.2] : z + h2 / 2 < 4 ? -0.8 : d < 5 ? -1 : go ? (mod(e + 60, 5.1) < 0.7 ? -0.8 : 0) : (sin(z * 0.3 + e * 0.5) > 0.93 ? -0.5 : 0); }; })(h + 2) }); }
+      var xr = (x + W + 0.08) * T, y1 = (y + 2.86) * T, y0 = (y + 0.14) * T, z1 = H / B + 20, z0 = H + 20;
+      for (i = 0; i < B; i += go ? 1 : 1) { h = (i + 1) * H / B; n.ong([xr, (y + 2.85 - i * 0.3) * T, h], [xr, (y + 2.85 - i * 0.3) * T, h + 19], go ? 1 : 1.2, go ? M.go : VA); }
+      n.ong([xr, y1, z1], [xr, y0, z0], 1.9, r); n.hop(xr, y1 + 2, 15, 6, 6, 30, go ? M.go : M.da); n.trung(xr, y1 + 2, 33, 4, 4, 4, go ? M.mat : '#ffe8a0', go ? {} : { sang: 5 });
+      if (!go) { b(n, x + 0.22, y + 3, 0, 1, 0.55, 0.8, M.tham, { kb: 1, v: function (a, e) { return abs(a) > 0.43 * T || e > 7 ? [VA, 0] : 0; } }); if (DN) DN.push([x + 1.5, y + 2.9, 34, 34, 1]); }
+      return;
+    }
+    /* thang máy: cửa quay ra lòng quán (+x) */
+    var xa = x + 0.08, ya = y + 0.3, Lx = 1.6, Ly = 2.2, C = H + 6, mat = xa + Lx, vang = lv > 4, kinh = lv === 4, khung = vang ? VA : kinh ? '#e4ecf4' : '#8c98a8', than = vang ? M.tham : '#b8c4d0', cua = vang ? '#f8d878' : kinh ? '#a8dcec' : '#dce4ec', yc = ya + 0.42, rc = Ly - 0.84;
+    if (kinh) {
+      b(n, xa, ya, 0, Lx, Ly, 3, '#54647c'); b(n, xa, ya, C - 4, Lx, Ly, 6, '#54647c'); /* đế, nóc */
+      b(n, xa, ya, 3, 0.08, Ly, C - 6, '#88b8d0', { v: function (a, e, z) { return mod(z + e * 0.6 + 200, 22) < 3 ? 1 : 0; } }); b(n, xa, ya, 3, Lx, 0.08, C - 6, '#98c4d8', { v: function (a, e, z) { return mod(z + a * 0.6 + 200, 22) < 3 ? 1 : 0; } });
+      b(n, xa + 0.16, ya + 0.16, 4, Lx - 0.34, Ly - 0.34, 2.4, '#f0d8a0'); b(n, xa + 0.16, ya + 0.16, 50, Lx - 0.34, Ly - 0.34, 3, '#fff0c0', { sang: 5.4 }); n.ong([(xa + 0.8) * T, (ya + 1.1) * T, 53], [(xa + 0.8) * T, (ya + 1.1) * T, C], 1.2, '#3c4858');
+      [[xa, ya], [xa + Lx - 0.1, ya], [xa, ya + Ly - 0.1], [xa + Lx - 0.1, ya + Ly - 0.1]].forEach(function (q) { b(n, q[0], q[1], 0, 0.1, 0.1, C, khung); });
+      /* kính trong: chỉ vẽ vệt sáng, còn lại nhìn xuyên vào cabin */
+      b(n, xa, ya + Ly - 0.05, 3, Lx, 0.03, C - 6, '#d8f4ff', { kb: 1, v: function (a, e, z) { var q = mod(a + z * 0.5 + 300, 34); return q < 3 || q > 6 && q < 7.4 ? 0.8 : abs(z) < 1.2 ? [khung, 0] : false; } });
+      b(n, mat - 0.03, ya, 3, 0.03, Ly, C - 6, '#d8f4ff', { kb: 1, v: function (a, e, z) { var q = mod(e - z * 0.5 + 300, 34); return q < 3 || q > 6 && q < 7.4 ? 0.8 : false; } });
+    } else {
+      b(n, xa, ya, 0, Lx, Ly, C, than, { v: function (a, e, z, nx, ny, nz) {
+        if (nz > 0.5) return -0.4; var t = abs(nx) > 0.5 ? e : a, r = abs(nx) > 0.5 ? Ly * T / 2 : Lx * T / 2; if (abs(t) > r - 2.6 || z > C / 2 - 4) return [khung, 0.2]; if (z < 5 - C / 2) return [vang ? '#7c2c34' : '#687488', 0];
+        if (!vang) return mod(z + 200, 19) < 1 ? -0.9 : mod(t + 60, 3) < 0.6 ? 0.2 : 0;
+        if (ny > 0.5) { var p = mod(a + 100, 13) - 6.5, q = mod(z + 100, 13) - 6.5; return abs(p) + abs(q) < 2.6 ? [VA, 0.3] : abs(abs(p) + abs(q) - 6) < 0.6 ? [VA, -0.5] : 0; } return 0; } });
+    }
+    /* khung cửa, hai cánh, bảng số tầng, nút gọi */
+    b(n, mat, yc - 0.1, 0, 0.05, rc + 0.2, 54, khung, { l: 1, v: vang ? function (a, e, z) { return mod(z + 60, 7) < 1 ? -0.8 : 0.3; } : 0 });
+    [0, 1].forEach(function (j) { b(n, mat + 0.02, yc + j * rc / 2, 0, 0.06, rc / 2 - 0.02, 48, cua, { l: 1.5, v: function (a, e, z) { if (kinh) return mod(e - z * 0.5 + 300, 21) < 4 ? 1.2 : abs(e) > rc / 4 * T - 1.4 ? [khung, 0] : 0; if (vang) { var q = abs(e), w = abs(z); return max(q - 6, w - 18) > 0 && max(q - 7.4, w - 19.4) < 0 ? -1.2 : q + w * 0.5 < 4 ? [M.tham, 0] : 0.2; } return abs(e) > rc / 4 * T - 1 ? -0.7 : mod(e + 30, 4) < 1 ? 0.4 : 0; } }); });
+    b(n, mat + 0.01, yc + rc / 2 - 0.34, 56, 0.07, 0.68, 11, DEN, { l: 1.6, v: function (a, e, z) { /* số tầng bằng chấm đèn */ var X = fl((7 - e) / 2.2), Y = fl((4.4 - z) / 2), q = (so2 > 1 ? ['111', '001', '111', '100', '111'] : ['010', '110', '010', '010', '111'])[Y]; return q && q[X] === '1' ? ['#ffb040', 1.6] : X === 5 && Y > 0 && Y < 4 || Y === (so2 > 1 ? 3 : 1) && (X === 4 || X === 6) ? ['#78f0a0', 1.4] : 0; } });
+    b(n, mat, yc + rc + 0.14, 20, 0.04, 0.14, 10, DEN, { l: 1.4, v: function (a, e, z) { return abs(e) < 1.4 && abs(abs(z) - 2.4) < 1.3 ? ['#ffe070', 1.4] : 0; } });
+    b(n, mat + 0.1, yc - 0.06, 0, 0.72, rc + 0.12, 0.8, vang ? M.tham : kinh ? '#4878a0' : '#5c6478', { kb: 1, v: function (a, e) { return abs(a) > 0.3 * T || abs(e) > rc / 2 * T ? [vang ? VA : '#d8dce4', 0] : 0; } });
+    if (vang) { var X = (xa + Lx / 2) * T, Y = (ya + Ly / 2) * T; b(n, xa - 0.06, ya - 0.06, C - 3, Lx + 0.12, Ly + 0.12, 5, VA); n.trung(X, Y, C + 2, 25, 30, 19, M.tham, { v: function (a, e, z) { return z < 0 ? false : sin(Math.atan2(e, a) * 7) > 0.86 ? [VA, 0.3] : 0; } }); n.tru(X, Y, C + 19, 4, 5, VA); n.trung(X, Y, C + 28, 4.6, 4.6, 5, '#ffe890', { sang: 5 }); [ya + 0.14, ya + Ly - 0.14].forEach(function (q) { n.ong([(mat + 0.05) * T, q * T, 0], [(mat + 0.05) * T, q * T, C - 4], 2.6, VA); n.trung((mat + 0.1) * T, q * T, 42, 4, 4, 5, '#fff0b0', { sang: 5 }); }); }
+    if (DN) DN.push([mat + 0.7, ya + Ly / 2, 50, 50, 1]);
+  }
+  LAU.ve1 = function (n, v, H, DN) { var q = LAU.o(v, 'cau'); thang(n, v.cau, q.x, q.y, H - 4, mauCua(v), 1, DN); };
+
+  /* ---------- hình tầng 2 ---------- */
+  LAU.dz = function (H) { return H + 10; };
+  /* ô sàn bị khoét cho cầu thang bộ, thảm chạy ra sân khấu */
+  LAU.san = function (v, vx, SD) {
+    var q = LAU.o(v, 'cau'), s = LAU.o(v, 'sk'), c = LUAT.C(v), M = mauCua(v), cx = s.x + s.w / 2, lo = v.cau < 3;
+    return function (u, e) { if (lo && u > q.x + 0.06 && u < q.x + 1.42 && e > q.y && e < q.y + 3) return false; var a = abs(u - cx); if (!SD && e > s.h && e < s.h + 1.5 && a < s.w / 2) return a > s.w / 2 - 0.1 || e > s.h + 1.4 ? VA : [M.tham, mod(u * 4 + e * 4, 1) < 0.12 || mod(u * 4 - e * 4, 1) < 0.12 ? -0.6 : 0]; return vx ? vx(u, e) : 0; };
+  };
+  /* phố xá hạ xuống dưới, thêm mặt tiền tầng trệt ở hai phía nhìn thấy */
+  LAU.chim = function (n, i0, i1, DN, H) { var z = LAU.dz(H); [n.K[i0]].concat(n.K.slice(i1)).forEach(function (k) { k.p = [k.p[0], k.p[1], k.p[2] - z]; }); DN.forEach(function (q) { q[2] -= z; }); };
+  LAU.matTien = function (n, v, w, d, H, tw, mMai, DN) {
+    var z = LAU.dz(H), M = mauCua(v), S = M.S, g = -z - 4, h = z - 1, i;
+    function mat(dai, cua) { return function (a, e, t) { var u = (cua ? e : a) + dai * T / 2, y = t + h / 2, p = mod(u / T, 3.2), x = abs(p - 1.6), k; u /= T;
+      if (y < 9) return [tw[2], mod(u * 3 + (fl(y / 4.5) & 1) * 0.5, 1) < 0.08 || mod(y, 4.5) < 0.7 ? -0.9 : -0.2]; if (y > h - 7) return [tw[2], y > h - 2 ? 0.6 : 0];
+      if (cua && abs(u - dai + 3.1) < 1.25) { k = abs(u - dai + 3.1); return y > 54 ? 0 : k > 1.12 || y > 51 ? [VA, 0] : k < 0.05 ? [DEN, 0] : y < 18 ? [tw[1], 0] : ['#ffe0a0', k > 0.95 || k < 0.16 ? -2 : 1]; }
+      if (u < 0.3 || u > dai - 0.3) return [tw[1], 0]; if (x < 1.16 && y > 15 && y < 50) { if (x > 1.06 || y < 17 || y > 48) return [tw[2], 0.3]; if (x < 0.05 || abs(y - 37) < 1) return [tw[2], 0]; k = nh(fl(u / 3.2), fl(y / 9) + 7); return y < 23 + sin(u * 9) * 3 ? ['#a86848', -0.6] : ['#ffe2a0', k > 0.6 ? 0.9 : 0.4]; } return 0; }; }
+    b(n, 0, d - 0.2, g, w, 0.2, h, tw[0], { kb: 1, v: mat(w, 0) }); b(n, w - 0.2, 0, g, 0.2, d, h, tw[0], { kb: 1, v: mat(d, 1), l: 0.3 });
+    function soc(a) { return fl((a + 900) / 8) & 1 ? '#f8f0e0' : 0; }
+    for (i = 0; i + 2.9 < w; i += 3.2) n.them({ t: 0, p: [(i + 1.6) * T, (d + 0.34) * T, g + 52], s: [1.34 * T, 13, 1.6], R: K3.rx(-0.42), c: mMai, kb: 1, v: soc });
+    for (i = 0; i + 2.9 < d - 4.4; i += 3.2) n.them({ t: 0, p: [(w + 0.34) * T, (i + 1.6) * T, g + 52], s: [13, 1.34 * T, 1.6], R: K3.ry(0.42), c: mMai, kb: 1, v: function (a, e) { return soc(e); } });
+    b(n, w, d - 4.5, g + 56, 0.34, 2.8, 15, S ? S.cong[2] : '#b83838', { v: function (a, e, t) { var q = abs(e), r = Math.hypot(e, t * 1.1); return q > 1.34 * T || abs(t) > 6 ? [VA, 0] : r < 4.6 ? ['#f8d048', (fl(e / 2 + 20) + fl(t / 2 + 20)) & 1 ? -0.7 : 0.3] : abs(q - 9) < 2.4 && abs(t) < 3.2 ? ['#58b050', 0] : 0; } });
+    b(n, -0.05, -0.05, -11, w + 0.1, d + 0.1, 6, tw[2], { kb: 1 });
+    for (i = 1.6; i < w; i += 3.2) DN.push([i, d + 0.5, g + 30, 40, 1]); DN.push([w + 0.6, d - 3.1, g + 40, 50, 1]);
+  };
+  /* lan can kính hoặc chấn song quanh hai mép trước, bồn hoa treo, đèn cột */
+  LAU.lanCan = function (n, v, w, d, H, tw, DN) {
+    var M = mauCua(v), S = M.S, HO = S ? [S.bon[1], S.bon[2], S.bon[3]] : ['#f06080', '#f8c848', '#ffffff'], x, i;
+    function son(t) { return function (a, e, z) { var u = t ? e : a; return z > 7.6 ? 0.6 : z < -8.4 ? 0 : mod(u + 900, 8.48) < 1.9 ? 0 : z > -1 && z < 0.6 && mod(u + 900, 8.48) < 8.5 ? 0 : false; }; }
+    b(n, 0, d - 0.1, 0, w, 0.09, 21, M.go, { v: son(0) }); b(n, w - 0.1, 0, 0, 0.09, d, 21, M.go, { v: son(1) }); b(n, 0, d - 0.14, 20, w, 0.17, 2.4, M.mat); b(n, w - 0.14, 0, 20, 0.17, d, 2.4, M.mat);
+    function tru(X, Y, den) { n.hop(X * T, Y * T, 13, 7, 7, 26, M.go); n.hop(X * T, Y * T, 27, 9, 9, 2.6, M.vien); if (den) { n.trung(X * T, Y * T, 34, 5, 5, 5.6, '#ffe8a0', { sang: 5.2 }); DN.push([X, Y, 36, 44, 1]); } }
+    var nx = Math.round(w / 3.3), ny = Math.round(d / 3.3); for (i = 0; i <= nx; i++) tru(i * w / nx + (i ? -0.06 : 0.1), d - 0.06, i % 2 === 0 || i === nx); for (i = 1; i < ny; i++) tru(w - 0.06, i * d / ny, i % 2 === 0);
+    function hoa(X, Y, l, doc) { if (doc) b(n, X, Y, 8, 0.24, l, 9, S ? S.bon[0] : '#b8684c'); else b(n, X, Y, 8, l, 0.24, 9, S ? S.bon[0] : '#b8684c'); for (var j = 0.15; j < l; j += 0.36) { D3.bui(n, doc ? X + 0.14 : X + j, doc ? Y + j : Y + 0.14, 16, 4.6, '#4ca050'); n.trung((doc ? X + 0.2 : X + j) * T, (doc ? Y + j : Y + 0.2) * T + 2, 22 + nh(j * 9, l) * 3, 2.3, 2.3, 2.2, HO[fl(nh(j * 7, X + Y) * 3)]); } }
+    for (i = 0; i < nx; i++) if (i % 2 === 0) hoa((i + 0.5) * w / nx - 0.8, d, 1.6, 0); for (i = 0; i < ny; i++) if (i % 2) hoa(w, (i + 0.5) * d / ny - 0.8, 1.6, 1);
+  };
+  LAU.ve2 = function (n, v, w, d, H, DN) {
+    var M = mauCua(v), q = LAU.o(v, 'cau'), s = LAU.o(v, 'sk'), r = LAU.o(v, 'bar'), z = LAU.dz(H), i, x, g;
+    /* thang: bộ thì thấy bậc đi xuống lỗ sàn, máy thì cabin nhô lên */
+    if (v.cau < 3) {
+      g = new K3.Nhom(); thang(g, v.cau, q.x, q.y, z - 2, M, 2, null); g.K.forEach(function (k) { if (k.t !== 0 || k.s[2] * 2 === 30) return; k.p = [k.p[0], k.p[1], k.p[2] - z]; n.them(k); });
+      b(n, q.x - 0.04, q.y, -z, 0.08, 3, z - 5, M.go, { kb: 1 }); b(n, q.x, q.y + 2.98, -z, 1.45, 0.06, z - 5, M.go, { kb: 1 });
+      b(n, q.x + 1.4, q.y, 0, 0.08, 3.06, 21, M.go, { v: function (a, e, t) { return abs(t) > 8.4 || mod(e + 300, 11) < 1.7 ? 0 : false; } }); b(n, q.x, q.y + 2.98, 0, 1.46, 0.08, 21, M.go, { v: function (a, e, t) { return abs(t) > 8.4 || mod(a + 300, 11) < 1.7 ? 0 : false; } });
+      b(n, q.x + 1.37, q.y, 20, 0.14, 3.1, 2.4, v.cau > 1 ? VA : M.mat); b(n, q.x, q.y + 2.95, 20, 1.5, 0.14, 2.4, v.cau > 1 ? VA : M.mat);
+      [[q.x + 1.44, q.y + 0.04], [q.x + 1.44, q.y + 3.02]].forEach(function (p) { n.hop(p[0] * T, p[1] * T, 14, 6, 6, 28, M.go); n.trung(p[0] * T, p[1] * T, 31, 3.8, 3.8, 3.8, v.cau > 1 ? '#ffe8a0' : M.mat, v.cau > 1 ? { sang: 5 } : {}); });
+    } else thang(n, v.cau, q.x, q.y, H - 6, M, 2, DN);
+    /* sân khấu: bục, phông nhung, diềm vàng, chữ bắp, loa, micro */
+    b(n, s.x, 0.05, 0, s.w, s.h - 0.15, 10, M.go, { v: function (a, e, t, nx, ny, nz) { return nz > 0.5 ? [M.mat, mod(a + 300, 9) < 0.8 ? -0.8 : 0] : t > 2.4 ? [M.vien, 0.2] : mod((ny > 0.5 ? a : e) + 300, 12) < 1 ? -0.7 : 0; } });
+    for (x = s.x + 0.3; x < s.x + s.w; x += 0.6) n.trung(x * T, (s.h - 0.08) * T, 4, 1.8, 1.8, 1.8, '#ffe890', { sang: 5.4 });
+    b(n, s.x + 0.1, 0.06, 10, s.w - 0.2, 0.1, H - 14, M.tham, { v: function (a) { return sin(a * 0.72) * 0.9 - 0.2; } });
+    var nd = Math.round(s.w / 1.2); for (i = 0; i < nd; i++) { x = s.x + 0.1 + (i + 0.5) * (s.w - 0.2) / nd; n.trung(x * T, 0.2 * T, H - 6, (s.w - 0.2) / nd * T / 2, 3, 9, M.tham, { kb: 1, v: function (a, e, t) { return t < -6 ? [VA, 0.2] : 0.3; } }); }
+    [s.x + 0.1, s.x + s.w - 0.62].forEach(function (u) { b(n, u, 0.1, 10, 0.52, 0.2, H - 16, M.tham, { v: function (a) { return sin(a * 1.2) * 0.8 + 0.3; } }); b(n, u - 0.02, 0.1, 30, 0.56, 0.24, 3, VA); });
+    var cx = s.x + s.w / 2, mx = s.w < 5 ? -0.1 : 0.5; n.trung(cx * T, 0.2 * T, 42, 15, 2, 15, '#fff4d8', { kb: 1, v: function (a, e, t) { var h = Math.hypot(a, t); return h > 13.4 ? [VA, 0.2] : Math.hypot(a / 4.6, (t - 1) / 7.6) < 1 ? ['#f8d048', (fl(a / 2 + 20) + fl(t / 2 + 20)) & 1 ? -0.7 : 0.3] : t < 0 && abs(abs(a) - 5 + t * 0.2) < 2.4 && t > -9 ? ['#58b050', 0] : 0; } });
+    [s.x + 0.35, s.x + s.w - 0.95].forEach(function (u) { b(n, u, 1.05, 10, 0.6, 0.5, 30, DEN, { v: function (a, e, t, nx, ny) { var h = Math.hypot(a, t + 5), k = Math.hypot(a, t - 8); return ny > 0.5 && (h < 7 || k < 4) ? [h < 2.6 || k < 1.6 ? '#a8b0c0' : '#54607c', 0] : 0; } }); });
+    n.tru((cx + mx) * T, 1.3 * T, 10, 4, 1.2, '#3c4458'); n.ong([(cx + mx) * T, 1.3 * T, 11], [(cx + mx) * T, 1.3 * T, 41], 0.8, '#a8b0c0'); n.trung((cx + mx) * T, 1.3 * T, 44, 2, 2, 2.8, '#2c3448');
+    DN.push([cx, 1.5, 56, 90, 1], [s.x + 0.8, 1.6, 50, 60, 1], [s.x + s.w - 0.8, 1.6, 50, 60, 1]);
+    /* quầy nước: kệ chai sát tường, quầy dài, ly và bình */
+    b(n, r.x + 0.1, 0.04, 0, r.w - 0.3, 0.42, 58, M.go, { v: function (a, e, t, nx, ny) { return ny > 0.5 && t > -4 && abs(a) < (r.w - 0.3) / 2 * T - 3 ? mod(t + 4, 11) < 1.8 ? [M.mat, 0.4] : -1.2 : 0; } });
+    for (i = 0; i < 18; i++) { x = r.x + 0.34 + i % 9 * (r.w - 0.8) / 8.4; g = 27 + fl(i / 9) * 11; n.tru(x * T, 0.5 * T, g, 1.9, 5.4, ['#58a878', '#c84c50', '#f0b840', '#6c8cd0', '#e88050'][(i * 7) % 5]); n.tru(x * T, 0.5 * T, g + 5.4, 0.9, 2.4, '#f4e8d0'); }
+    b(n, r.x + 0.1, 1.28, 0, r.w - 0.3, 0.55, 23, M.mat, { v: function (a, e, t, nx, ny) { return ny > 0.5 ? abs(t) > 9 ? [M.vien, 0] : mod(a + 300, 15) < 1.4 ? -1 : 0 : 0; } }); b(n, r.x, 1.2, 23, r.w - 0.1, 0.74, 2.6, M.da);
+    for (i = 0; i < 4; i++) { x = r.x + 0.5 + i * 0.85; if (i === 2) { n.tru(x * T, 1.5 * T, 25.6, 4, 11, '#c8ecf4', { r2: 4.8, v: function (a, e, t) { return t < 2 ? '#f0a840' : 0; } }); n.trung(x * T, 1.5 * T, 38, 3, 3, 2, '#f0c050'); } else { n.tru(x * T, 1.6 * T, 25.6, 1.8, 6, ['#f8b8c8', '#c8ecf4', 0, '#f8e0a0'][i], { r2: 2.6 }); n.trung(x * T + 1, 1.6 * T, 32.4, 1.1, 1.1, 1.1, '#f05060'); } }
+    for (i = 0; i < 3; i++) { x = r.x + 0.7 + i * 1.15; n.tru(x * T, 2.2 * T, 0, 4, 1.4, '#a8b0c0'); n.tru(x * T, 2.2 * T, 1, 1.1, 14, '#a8b0c0'); n.tru(x * T, 2.2 * T, 14, 6, 3, M.tham); }
+    DN.push([r.x + 1, 1.2, 50, 50, 1], [r.x + r.w - 1, 1.2, 50, 50, 1]);
+    for (x = 3; x < w; x += 4) for (i = 4; i < d; i += 4) DN.push([x, i, 54, 0, 3]);
+  };
+
+  /* ---------- người trên tầng và người đi thang ---------- */
+  var DANG = ['sen', 'do', 'lua', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9', 'na', 'ren'], DS = { k: '' }, MONT = ['pho', 'com', 'xeo', 'nem', 'bun', 'che', 'xga', 'cha'];
+  var CASI = null; function caSi() { return CASI || (CASI = Object.assign({}, O.NG[DANG.filter(function (k) { return O.NG[k] && /dai|duoi|bui/.test(O.NG[k].kieu || '') && !O.NG[k].non; })[0] || 'k1'], { id: 'casi', ao: '#e04878', quan: '#8c2860' })); }
+  function dang(i) { return O.NG[DANG[i % DANG.length]] || O.NG.k1; }
+  function duongO(g, a, z) { var q = [a], t = {}, i = 0, p, j, x, y, r; t[a] = 1; while (i < q.length) { p = q[i++]; if (p[0] === z[0] && p[1] === z[1]) { r = []; while (p !== a) { r.unshift(p); p = t[p]; } return r; } for (j = 0; j < 4; j++) { x = p[0] + [1, -1, 0, 0][j]; y = p[1] + [0, 0, 1, -1][j]; var n = [x, y]; if (g[y] && g[y][x] === 0 && !t[n] && y < g.length - 1) { t[n] = p; q.push(n); } } } return null; }
+  function buoc(o, dt, v) { var p = o.duong[0], a, e, l; if (!p) return 1; a = p[0] - o.x; e = p[1] - o.y; l = Math.hypot(a, e); if (l <= v * dt) { o.x = p[0]; o.y = p[1]; o.duong.shift(); } else { o.x += a / l * v * dt; o.y += e / l * v * dt; } return 0; }
+  LAU.doi = function (h, v) { /* h: hàm vẽ người, đặt món của canh3 */
+    var s = A.s, t = v.tang[0], ban = s && s.pha === 'ban', g, k = [ban, t.do.length, v.cap, t.rong, v.cau, s && s.ngay].join(), sk = LAU.o(v, 'sk');
+    if (DS.k !== k || DS.v !== v) {
+      DS = { k: k, v: v, ngoi: [], di: [], g: LUAT.luoi(v) }; g = DS.g;
+      if (ban) t.do.filter(function (d) { return d.k === 'ban'; }).forEach(function (d, i) { if (nh(i + 3, s.ngay) < 0.22) return; var m = 2 + fl(nh(i, s.ngay + 5) * 2.99), j, c, e; for (j = 0; j < m; j++) { c = KEBAN.cho(d, j); e = KEBAN.huong(d.lon, j); DS.ngoi.push({ id: i * 7 + j, x: c[0], y: c[1], hx: e[0], hy: e[1], duong: [], n: dang(i * 5 + j * 3 + s.ngay), mon: MONT[(i * 3 + j) % 8], o: KEBAN.dia(d.lon, j), d: d }); } });
+      var o = []; g.forEach(function (r, y) { r.forEach(function (c, x) { if (!c && y > 1 && y < g.length - 1) o.push([x, y]); }); }); DS.o = o;
+      (s && s.canh && s.canh.nv || []).filter(function (n) { return n.vai === 'chay' || n.vai === 'don'; }).slice(0, 2).forEach(function (n, i) { var p = o[fl(nh(i, 3) * o.length)]; if (p) DS.di.push({ id: 90 + i, nv: n, x: p[0], y: p[1], hx: 0, hy: 1, duong: [], nghi: i * 2 }); });
+      DS.ca = { id: 99, x: sk.x + sk.w / 2 - (sk.w < 5 ? 0.95 : -0.05), y: 0.55, hx: 0.3, hy: 1, duong: [] };
+    }
+    DS.ngoi.forEach(function (q) { h.nguoi(q, q.n, mod(h.clock + q.id * 1.7, 9) < 6 ? 'an' : 'ngoi', h.dt, null, 0); h.dat(h.mon(q.mon), q.d.x + q.o[0], q.d.y + q.o[1], 21, 0); });
+    DS.di.forEach(function (q) { var f = 'dung', p; if (q.duong.length) { f = ban && q.mang ? 'bung' : 'di'; if (buoc(q, h.dt, 2.1), !q.duong.length) { q.nghi = 2 + nh(fl(h.clock), q.id) * 3; q.mang = !q.mang; } } else if ((q.nghi -= h.dt) < 0) { p = DS.o[fl(nh(fl(h.clock * 3), q.id) * DS.o.length)]; q.duong = p && duongO(DS.g, [Math.round(q.x), Math.round(q.y)], p) || []; q.nghi = 1; } h.nguoi(q, CANH.dangNV(q.nv), f, h.dt, null, 0); });
+    if (ban) h.nguoi(DS.ca, caSi(), mod(h.clock, 14) < 10 ? 'noi' : 'vui', h.dt, null, 10);
+  };
+  var LEO = new WeakMap();
+  LAU.leo = function (h, v, p0) { /* lúc bán: từng cặp khách vào cổng, lên thang, lát sau có người xuống */
+    var st = LEO.get(p0), q = LAU.o(v, 'cau'), c, a, r, chan, bo = v.cau < 3, i; if (!st) LEO.set(p0, st = { ds: [], t: 2, n: 0 });
+    chan = bo ? [q.x, q.y + 3] : [q.x + 2, q.y + 1]; c = LUAT.C(v);
+    if ((st.t -= h.dt) < 0) { st.t = 9; i = st.n++; r = LUATX.duong(p0.g, c.w - 1, c.d - 3, [chan]); if (r && p0.khach.length) { var len = i % 3 < 2, m; r = r.map(function (p) { return [p[0], p[1]]; }); for (m = 0; m < 2; m++) { a = { id: 200 + i * 2 + m, n: dang(i * 3 + m * 5 + 2), duong: [], tre: m * 0.7, len: len, z: 0 }; if (len) { a.x = c.w + 1.6 + m * 0.5; a.y = c.d - 3.2; a.duong = [[c.w - 0.6, c.d - 3.2]].concat(r.slice(1)); } else { a.x = bo ? q.x + 0.2 : q.x + 1.1; a.y = bo ? q.y - 0.2 : q.y + 0.9; a.leo = 1; a.ra = r.slice().reverse().concat([[c.w + 1.6, c.d - 3.2], [c.w + 2, c.d + 1.4], [c.w - 9, c.d + 1.6]]); } st.ds.push(a); } } }
+    st.ds = st.ds.filter(function (o) {
+      if ((o.tre -= h.dt) > 0) return true; var H = v.cap > 3 ? 66 : 60, k;
+      if (o.leo) { k = o.leo > 0 ? o.leo : 0; if (bo) { if (!o.len) { o.y += h.dt * 0.95; if (o.y >= q.y + 2.7) { o.leo = 0; o.duong = o.ra; } } else { o.x += (q.x + 0.2 - o.x) * min(1, h.dt * 5); o.y -= h.dt * 0.95; if (o.y < q.y - 0.3) return false; } o.z = max(0, min(H, (q.y + 2.8 - o.y - 0.5) / 3 * H + 6)); if (o.y > q.y + 2.45) o.z = 0; } else if (o.len) { o.x -= h.dt * 1.2; if (o.x < q.x + 1.35) return false; } else { o.x += h.dt * 1.2; if (o.x > q.x + 2) { o.leo = 0; o.duong = o.ra; } } }
+      else if (o.duong.length) buoc(o, h.dt, 2); else if (o.len) { o.leo = 1; o.z = 0; } else return false;
+      h.nguoi(o, o.n, 'di', h.dt, null, o.z || 0); return true;
+    });
+  };
+
+  /* ---------- màn hình: lên xuống tầng ---------- */
+  function xem(s, ban) {
+    var g = K.g, u = up(s); M5.A = { s: u }; u.toi3 = s.pha === 'toi'; CANH3.ve(g, u, { lx: K.LX * 2, vw: K.VW }); N.vung(0, 46, 720, 300, function () {}, { im: 1, keo: 1 }); M5.A = { s: s.canh };
+    if (A.hop) return; var c = bac(s), t = Q.thu(s);
+    N.box(8, 7, 326, 35, 'dark'); N.txt('Tầng 2', 20, 17, '#fff1d4', 'l', 1.16, 66); N.txt(banTren(s) + ' bàn · ' + THANG[c].ten, 322, 17, '#ffda80', 'r', 1.05, 226);
+    N.box(538, 7, 174, 35, 'dark'); N.txt(so(s.xu) + ' xu', 700, 17, '#ffe69a', 'r', 1.16, 150);
+    K.rec(0, 346, 720, 59, '#2c1a44'); K.rec(0, 346, 720, 2, '#7a5a9c');
+    N.button(6, 353, 190, 46, 'Xuống tầng 1', 'green', function () { A.tang2 = 0; CANH.moi(); CHIP.sfx('la'); }, { s: 1.2 });
+    if (ban) { N.txt('Đang xem tầng 2, ca bán tạm dừng chờ cậu xuống', 458, 369, '#ffe890', 'c', 1.05, 500); return; }
+    N.button(202, 353, 168, 46, 'Kê đồ tầng 2', 'wood', function () { A.tang2 = 0; K.keDo(1); }, { s: 1.12 });
+    N.button(376, 353, 168, 46, 'Nâng thang', 'gold', function () { A.hop = { k: 'thang' }; }, { s: 1.12 });
+    N.txt(t >= 5 ? 'Tối nay thuê tiệc' : 'Ngày thường', 632, 360, '#c8b8e0', 'c', 0.95, 160); N.txt('tới ' + so(banTren(s) * (t >= 5 ? THANG[c].tiec : THANG[c].thu)) + ' xu', 632, 378, '#c8f07c', 'c', 1.05, 160);
+  }
+  var quan = K.MAN.quan, ban = K.MAN.ban;
+  function lenTang() { A.tang2 = 1; CANH.moi(); CHIP.sfx('la'); }
+  K.MAN.quan = function (dt) {
+    var s = A.s; if (A.tang2 && up(s)) return xem(s, 0); A.tang2 = 0; quan.call(K, dt);
+    if (!A.hop && !A.wipe && A.man === 'quan' && s.bac > 2) N.button(8, 81, 156, 30, up(s) ? 'Lên tầng 2' : 'Xây tầng 2', up(s) ? 'blue' : 'green', function () { if (up(s)) lenTang(); else A.hop = { k: 'floorBuild' }; }, { s: 1 });
+  };
+  K.MAN.ban = function (dt) {
+    var s = A.s, d = DIEN.D; if (A.tang2 && up(s) && d && !d.c.xong && !A.hop) return xem(s, 1); A.tang2 = 0; ban.call(K, dt);
+    if (up(s) && DIEN.D && !DIEN.D.c.xong && !A.hop && !A.wipe && A.man === 'ban') N.button(6, 73, 120, 27, 'Xem tầng 2', 'blue', lenTang, { s: 0.98 });
+  };
+  K.HOP.floorBuild = function (h, dong) {
+    var s = A.s, y = K.bang(480, 236, 'XÂY TẦNG 2'); if (up(s)) return dong(); N.box(137, y + 42, 446, 116, 'paper');
+    ['Sảnh tiệc riêng: sân khấu, quầy nước, ban công nhìn ra phố', 'Kèm sẵn bàn ghế và cầu thang gỗ', 'Cuối tuần cho thuê tiệc, ngày thường khách lên ngồi', 'Thang nâng được lên thang máy, thang kính, thang hoàng gia'].forEach(function (t, i) { N.muc(t, 360, y + 53 + 25 * i, '#70364a', 'c', 1.06, 430); });
+    N.button(141, y + 171, 206, 47, 'Để sau', 'wood', dong); N.button(372, y + 171, 206, 47, so(GIA) + ' xu', s.xu < GIA ? 'grey' : 'green', function () { if (s.xu < GIA) return K.bao('Cần ' + so(GIA) + ' xu để xây tầng 2'); if (LAU.xay(s)) { dong(); A.man = 'quan'; A.tang2 = 1; K.luu(); CHIP.sfx('win'); K.bao('Tầng 2 đã xong!', '#c8f07c'); } });
+  };
+  /* trang nâng thang: năm bậc cạnh nhau, hình vẽ theo giao diện đang dùng */
+  var HINH = {};
+  function hinh(s, lv) { var M = mauCua(s.canh), k = lv + M.go + M.mat + M.tham + M.da; if (!HINH[k]) { var n = new K3.Nhom(); thang(n, lv, -1, -1.5, 62, M, 1, null); HINH[k] = K3.anh(K3.dau(n)); } return HINH[k]; }
+  K.HOP.thang = function (h, dong) {
+    var s = A.s, c = bac(s); K.bang(704, 384, 'THANG LÊN TẦNG 2');
+    for (var i = 1; i < 6; i++) (function (i) {
+      var g = THANG[i], x = 22 + (i - 1) * 136, co = c >= i, ke = i === c + 1, thap = s.bac < g.can, z = hinh(s, i), t = min(1, 118 / z.width, 128 / z.height);
+      N.box(x, 58, 132, 274, 'paper'); K.rec(x + 6, 64, 120, 138, c === i ? '#f8d890' : '#d8bc98'); K.g.save(); if (!co && !ke) K.g.globalAlpha = 0.9; K.g.drawImage(z, Math.round(x + 66 - z.width * t / 2), Math.round(198 - z.height * t), Math.round(z.width * t), Math.round(z.height * t)); K.g.restore();
+      N.muc(g.ten, x + 66, 207, NAU, 'c', 1.02, 114); N.para(g.loi, x + 9, 224, 116, CAM, 2, 0.9, true); N.muc('Ngày thường ' + g.thu + ' xu/bàn', x + 66, 256, XANH, 'c', 0.88, 112); N.muc('Tiệc cuối tuần ' + g.tiec + ' xu/bàn', x + 66, 271, XANH, 'c', 0.88, 112);
+      N.button(x + 6, 291, 120, 34, c === i ? 'Đang dùng' : co ? 'Đã qua' : thap ? 'Cần bậc ' + g.can : !ke ? 'Lắp bậc trước' : so(g.gia) + ' xu', c === i ? 'gold' : co ? 'wood' : 'green', function () { if (LAU.nang(s)) { K.luu(); CHIP.sfx('win'); K.bao('Đã lắp ' + THANG[i].ten.toLowerCase(), '#c8f07c'); } }, { off: !ke || thap || s.xu < g.gia || s.pha === 'ban', s: 0.94 });
+    })(i);
+    N.txt(s.pha === 'ban' ? 'Đang bán, đóng cửa rồi hãy lắp' : 'Có ' + so(s.xu) + ' xu', 250, 353, '#ffe890', 'c', 1.15, 400); N.button(560, 340, 138, 40, 'Đóng', 'red', dong, { s: 1.1 });
+  };
+  LAU.nut = function (s) { var c = bac(s); return s.bac < 3 ? ['Tầng 2: mở từ quán bậc 3', 0] : c ? ['Thang lên tầng 2: ' + THANG[c].ten + (THANG[c + 1] ? ', nâng tiếp' : ''), { k: 'thang' }] : ['Xây tầng 2 · ' + so(GIA) + ' xu', { k: 'floorBuild' }]; };
+  window.LAU = LAU;
 })();
 </script>
 <script>
@@ -19028,7 +19408,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
       the(0, 'Nới khu bếp', 'Bậc ' + kb + '/' + KHU.TRAN[s.bac - 1], KHU.cho(s) + ' chỗ đứng nấu' + (gk ? ', lên ' + (KHU.cho(s) + 1) : ''), gk ? so(gk) + ' xu' : s.bac < 6 ? 'Lên bậc quán' : 'Tối đa', !gk || s.xu < gk || khoaBan(s), function () { return KHU.mua(s) && !!DIEN.dung(s); });
       the(1, 'Đồ bếp xịn', 'Bậc ' + s.bep + '/' + Q.tranDT(s), 'bếp nấu nhanh thêm ' + (s.bep < 2 ? 15 : 8) + '%', gd ? so(gd) + ' xu' : s.bac < 6 ? 'Lên bậc quán' : 'Tối đa', !gd || s.xu < gd || khoaBan(s), function () { return Q.dauTu(s, 'bep'); });
       ['rua', 'wc'].forEach(function (k, i) { var g = QL8.giaMR(s, k); the(2 + i, k === 'rua' ? 'Khu rửa bát' : 'Khu vệ sinh', 'Bậc ' + (m[k] || 0) + '/' + QL8.tranMR(s), k === 'rua' ? 'có ' + KHU.bon(s.canh) + ' chỗ rửa, rửa nhanh thêm 35%' : 'khách chịu chờ lâu hơn 3 giây', g ? so(g) + ' xu' : s.bac < 6 ? 'Lên bậc quán' : 'Tối đa', !g || s.xu < g || khoaBan(s), function () { return QL8.moRong(s, k) && !!DIEN.dung(s); }); });
-      N.box(22, 230, 676, 66, 'paper'); N.muc(s.bac > 2 ? 'Bếp, khu rửa và nhà vệ sinh xếp một dãy sát tường sau, mỗi khu một cửa riêng.' : 'Lên quán Trong nhà sẽ có gian bếp, khu rửa và nhà vệ sinh riêng.', 360, 243, NAU, 'c', 1.05, 650); N.muc('Lên bậc quán là nhà mới: bếp rộng sẵn hơn và có bậc nới mới.', 360, 268, XANH, 'c', 1.05, 650);
+      N.box(22, 230, 676, 66, 'paper'); N.muc(s.bac > 2 ? 'Bếp, khu rửa và nhà vệ sinh xếp một dãy sát tường sau, mỗi khu một cửa riêng.' : 'Lên quán Trong nhà sẽ có gian bếp, khu rửa và nhà vệ sinh riêng.', 360, 243, NAU, 'c', 1.05, 650); N.muc('Lên bậc quán là nhà mới: bếp rộng sẵn hơn và có bậc nới mới.', 360, 268, XANH, 'c', 1.05, 650); var nl = LAU.nut(s); N.button(170, 304, 380, 38, nl[0], 'blue', function () { A.hop = nl[1]; }, { off: !nl[1], s: 1.02 });
     } else if (tab === 'ban') {
       theNT(0, s, 'ban', 'chờ lâu, boa thêm'); theNC(1, s, 'ghe'); theNC(2, s, 'tren');
     } else if (tab === 'tan') {
