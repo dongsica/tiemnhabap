@@ -14458,21 +14458,19 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   }
   /* menu ba gạch: chỉ điều khiển game. Việc của quán nằm hết trong iPad */
   K.HOP.menu=function(h,close){
-    const s=A.s,gg=TK.che==='google',y=K.bang(480,330,'TẠM DỪNG');
-    N.txt(h.cho?'Đang lưu, chờ chút...':h.bao||(A.man==='ban'?'Ca bán đang đứng yên chờ Bắp.':'Ngày '+s.ngay+'  ·  '+Q.bac(s).ten+'  ·  Quản lý quán thì mở iPad'),360,y+30,h.bao?'#c8f07c':'#fff0c6','c',1.12,440);
-    const o=(i,j,ten,mau,lam)=>N.button(136+i*152,y+50,144,44,ten,mau,lam,{s:1.12,off:h.cho});
+    const s=A.s,gg=TK.che==='google',y=K.bang(440,262,'TẠM DỪNG'),luu=()=>{checkpoint();K.luu()};
+    N.txt(h.cho?'Đang lưu, chờ chút...':h.bao||'Ngày '+s.ngay+'  ·  '+Q.bac(s).ten+(A.man==='ban'?'  ·  Đang bán':''),360,y+32,h.loi?'#ffb0a0':h.bao?'#c8f07c':'#fff0c6','c',1.2,400);
+    const o=(i,j,ten,mau,lam)=>N.button(156+i*208,y+56+j*56,200,50,ten,mau,lam,{s:1.3,off:h.cho});
     o(0,0,A.m?'Nhạc: bật':'Nhạc: tắt',A.m?'blue':'grey',()=>{A.m=!A.m;CHIP.set('m',A.m);K.luu()});
     o(1,0,A.am?'Tiếng: bật':'Tiếng: tắt',A.am?'blue':'grey',()=>{A.am=!A.am;CHIP.set('s',A.am);K.luu()});
-    o(2,0,'Lưu game','green',()=>{checkpoint();K.luu();CHIP.sfx('ting');if(!gg){h.bao='Đã lưu trên máy này';return}h.cho=1;K.dongBo().then(()=>{h.cho=0;h.bao='Đã lưu lên tài khoản Google'},()=>{h.cho=0;h.bao='Đã lưu trên máy, chưa lên được Google'})});
-    N.button(136,y+100,220,44,'Cách chơi','gold',()=>{A.hop={k:'cach'}},{s:1.15,off:h.cho});N.button(364,y+100,220,44,'Chơi lại từ đầu','wood',K.choiLai,{s:1.15,off:h.cho||A.man==='ban'});
-    N.button(136,y+158,220,44,'Về màn đầu','blue',()=>{A.hop=null;veDau()},{s:1.15,off:h.cho});N.button(364,y+158,220,44,'Thoát game','red',hoiThoat,{s:1.15,off:h.cho});
-    N.button(136,y+214,448,58,'CHƠI TIẾP','green',()=>{A.hop=null},{s:1.6});
-    N.txt(gg?'Quán lưu trên máy và trên tài khoản Google.':'Chơi khách: quán chỉ lưu trên máy này.',360,y+288,'#e0c8f0','c',1,440)
+    o(0,1,'Lưu game','gold',()=>{luu();CHIP.sfx('ting');h.loi=0;if(!gg){h.bao='Đã lưu trên máy này';return}h.cho=1;K.dongBo().then(()=>{h.cho=0;h.bao='Đã lưu lên tài khoản Google'},()=>{h.cho=0;h.loi=1;h.bao='Đã lưu trên máy, chưa lên được Google'})});
+    /* chưa đồng bộ được thì báo một lần, bấm lại là thoát luôn vì máy đã giữ bản lưu */
+    o(1,1,h.ep?'Vẫn thoát':'Lưu và thoát','red',()=>{luu();if(!gg||h.ep)return CHANRA.ra();h.cho=1;K.dongBo().then(()=>{h.cho=0;h.loi=0;h.bao='Đã lưu';CHANRA.ra()},()=>{h.cho=0;h.loi=h.ep=1;h.bao='Mạng yếu: đã lưu trên máy, chưa lên Google'})});
+    N.button(156,y+176,408,60,'CHƠI TIẾP','green',()=>{A.hop=null},{s:1.7})
   };
   K.vao={boTri:()=>arrange(),bep:openPrep,dong:dongSom,banDo:()=>explore(),sapDo:()=>{homeMe.ke={pick:null,undo:[]};homeMe.path=[];homeMe.goal=null;homeMe.act=null}};
   /* rời giữa ca: quay về bản lưu trước khi mở quán, khỏi được hai lần tiền */
   function boCa() { if (DIEN.D) { DIEN.dong(); A.s = JSON.parse(JSON.stringify(A.ban)); } }
-  function veDau() { checkpoint(); K.sang('dau', function () { boCa(); A.dauT = 0; K.layMang(); CHIP.play('menu'); }); }
   function hoiThoat() { checkpoint(); A.hop = { k: 'thoat' }; }
   K.HOP.thoat = function (h, dong) {
     var y = K.bang(440, 160, h.loi ? 'CHƯA ĐỒNG BỘ ĐƯỢC' : 'THOÁT GAME?');
