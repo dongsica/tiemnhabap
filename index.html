@@ -15600,7 +15600,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   function mucLuong(n) { return Q.luongCa(Object.assign({}, n, { he: 1, thu: 0 })); }
 
   /* ---------- sổ lỗi ---------- */
-  function ghiLoi(s, n, k) { chuan(s, n); n.hs.push({ k: k, n: s.ngay, xl: '' }); if (n.hs.length > 12) n.hs.shift(); n.loiN = s.ngay; ghi(s, n, LOI[k]); }
+  function ghiLoi(s, n, k) { if (k === 'tre' && window.TRO && TRO.phongCua(s, n.id) && Math.random() < 0.6) return; /* ở cạnh quán, ít khi trễ */ chuan(s, n); n.hs.push({ k: k, n: s.ngay, xl: '' }); if (n.hs.length > 12) n.hs.shift(); n.loiN = s.ngay; ghi(s, n, LOI[k]); }
   function lanThu(s, n, k) { return n.hs.filter(function (h) { return h.k === k && s.ngay - h.n < 30; }).length; }
   function choXu(s) { var a = []; doi(s).forEach(function (n) { n.hs.forEach(function (h) { if (!h.xl) a.push({ n: n, h: h }); }); }); return a.sort(function (x, y) { return y.h.n - x.h.n; }); }
   function xuLy(s, id, h, c) {
@@ -16969,7 +16969,6 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   }
   /* ở ngay cạnh quán: làm nhanh hơn một chút, bớt đi trễ hơn nửa */
   var suc0 = NEP.sucNguoi; NEP.sucNguoi = function (n) { return suc0(n) * (A.s && phongCua(A.s, n.id) && Q.tim(A.s, n.id) === n ? 1.04 : 1); };
-  var ghi0 = NS1.ghiLoi; NS1.ghiLoi = function (s, n, k) { if (k === 'tre' && phongCua(s, n.id) && ngau(0.6)) return; return ghi0(s, n, k); };
 
   /* ---------- chuyện trong nhà trọ, đi chung khung hai đường được mất ---------- */
   function coNguoi(s) { return s.tro ? s.tro.phong.filter(function (p) { return p.o.length || p.k; }) : []; }
