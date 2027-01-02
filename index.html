@@ -24,7 +24,7 @@
 <body><canvas id="man" tabindex="0" aria-label="Quán Ăn Của Bắp 2, game quản lý quán ăn"></canvas>
 <script>
 /* số bản: tăng cùng lúc với phienban.json thì máy người chơi tự biết có bản mới */
-window.BANGAME = 9;
+window.BANGAME = 10;
 /* Tài khoản: đăng nhập Google (Firebase) hoặc chơi khách. Đổi kiểu thì tải lại trang vì mỗi tài khoản một ô lưu riêng. */
 window.TK = (function () {
   /* cấu hình web công khai; quyền đọc ghi do Firestore Rules giữ */
@@ -11581,6 +11581,13 @@ function daTang(s,n){giuLai(s,n,28);n.doiL=n.tangN=s.ngay;delete n.khatN;delete 
 function seNghi(s,n){return n.nghiNgay>=s.ngay||!onDay(s,n,s.ngay+1)}
 function vuaXin(s,n){return s.ngay-(n.tangN===undefined?-99:n.tangN)<30||s.ngay-(n.khatN===undefined?-99:n.khatN)<14}
 function doiLuong(s,id,d){var n=tim(s,id);if(!n||n.doiL===s.ngay)return false;var he=kep(Math.round((n.he+d*0.1)*100)/100,0.7,1.6);if(he===n.he)return false;n.he=he;n.doiL=s.ngay;if(d>0)daTang(s,n);doiTT(n,d>0?8:-18);return true}
+/* đặt thẳng mức lương. Mức sàn và trần như tăng giảm từng nấc: 70% đến 160% lương chuẩn của tay nghề đó */
+function khungLuong(n){var b=luongCa(Object.assign({},n,{he:1000}))/1000,l=luongCa(n);return {chuan:Math.round(b),goc:b,min:Math.min(l,Math.ceil(b*.7)),max:Math.max(l,Math.floor(b*1.6)),nay:l}}
+function vuiLuong(nay,moi){var p=(moi-nay)/Math.max(1,nay);return !p?0:p>0?Math.max(1,Math.min(16,Math.round(p*80))):-Math.max(2,Math.min(40,Math.round(-p*180)))}
+function datLuong(s,id,xu){
+  var n=tim(s,id),k;if(!n||n.doiL===s.ngay)return false;k=khungLuong(n);xu=kep(Math.round(xu),k.min,k.max);if(xu===k.nay)return false;
+  n.he=xu/k.goc;n.doiL=s.ngay;if(xu>=k.nay*1.05){if(n.tiC){delete n.tiC;s.choQ=(s.choQ||[]).filter(function(c){return c.k!=='luong'||c.ai!==n.id})}daTang(s,n)}
+  doiTT(n,vuiLuong(k.nay,xu));return true}
 function thuongNong(s,id){var n=tim(s,id);if(!n||n.thg===s.ngay)return false;var t=tienThuong(n);if(s.xu<t)return false;s.xu-=t;s.tuanNay.luong+=t;n.thg=s.ngay;doiTT(n,15);giuLai(s,n,16);return true}
 /* trừ nửa ngày lương vào kỳ Chủ nhật; phạt oan thì cả đội buồn lây */
 function phatNV(s,id){var n=tim(s,id);if(!n||n.phatN===s.ngay)return false;if(window.NS1&&NS1.loiCho(s,n).length){NS1.xuHet(s,n,'tru');return 'dung'}n.phatN=s.ngay;n.ung=(n.ung||0)+Math.round(luongCa(n)/2);n.ungXem=n.ung;var dung=coLoi(s,n);doiTT(n,dung?-8:-20);if(!dung)s.nv.forEach(function(o){if(o!==n)doiTT(o,-3)});delete n.loiN;return dung?'dung':'oan'}
@@ -11687,7 +11694,7 @@ function layTin(s) { var t = s.tin; s.tin = []; return t; }
 
 var QB = {lay,bo,COUNTERS,zone,capOrders,prepared,offer,decide,sky,level,style,note,PHO,BANBE,NGHE,HUONG,favorite, KIEU_QUAN: KIEU_QUAN, THANH: THANH, muaKieu: muaKieu, coLoi: coLoi, doiLuong: doiLuong, thuongNong: thuongNong, phatNV: phatNV, xepCa: xepCa, xetThanh: xetThanh, TICK: TICK, THU: THU, NGAY: NGAY, MUA: MUA, BAC: BAC, MON: MON, VAI: VAI, NET: NET, HOI: HOI, CHAO: CHAO, MOI_HANG: MOI_HANG, PHAN: PHAN, VS: VS, QC: QC, MUCTIEU: MUCTIEU, HOP: HOP,
   moi: moi, thu: thu, tuan: tuan, mua: mua, bac: bac, monMo: monMo, monHocDuoc: monHocDuoc, hocMon: hocMon, doiMon: doiMon, giaBan: giaBan, datGia: datGia, giaVon: giaVon, ton: ton, mua1: mua1,
-  duty:duty,onDay:onDay,maCa:maCa,doiMa:doiMa,tienCa:tienCa,caBuoi:caBuoi,coNua:coNua,duKhach: duKhach, duMon: duMon, daTang: daTang, tienThuong: tienThuong, vuaXin: vuaXin, seNghi: seNghi, canMua: canMua, mucDu: mucDu, MUCDU: MUCDU, diCho: diChoTuDong, sucCa: sucCa, trongCa: trongCa, luongCa: luongCa, thieuBai: thieuBai, coDay: coDay, sucLam: sucLam, tiLeSai: tiLeSai, position: position, tim: tim,
+  duty:duty,onDay:onDay,maCa:maCa,doiMa:doiMa,tienCa:tienCa,caBuoi:caBuoi,coNua:coNua,duKhach: duKhach, duMon: duMon, datLuong: datLuong, khungLuong: khungLuong, vuiLuong: vuiLuong, daTang: daTang, tienThuong: tienThuong, vuaXin: vuaXin, seNghi: seNghi, canMua: canMua, mucDu: mucDu, MUCDU: MUCDU, diCho: diChoTuDong, sucCa: sucCa, trongCa: trongCa, luongCa: luongCa, thieuBai: thieuBai, coDay: coDay, sucLam: sucLam, tiLeSai: tiLeSai, position: position, tim: tim,
   dangTin: dangTin, hoiUng: hoiUng, nhanViec: nhanViec, doiLich: doiLich, daoTao: daoTao, choNghi: choNghi, lenDuocChuc: lenDuocChuc, lenChuc: lenChuc,
   giaDauTu: giaDauTu, dauTu: dauTu, tranDT: tranDT, vay: vay, KY_VAY: KY_VAY, KY_GUI: KY_GUI, LAI_LINH: LAI_LINH, nganHang: nganHang, uyTin: uyTin, laiVay: laiVay, hanVay: hanVay, rVay: rVay, laiKy: laiKy, traVay: traVay, guiTien: guiTien, giaSo: giaSo, rutSo: rutSo, rutLinh: rutLinh, tongGui: tongGui, quangCao: quangCao, samDep: samDep, moCa: moCa, nhip: nhip, boaTay: boaTay, nang: nang, finishDish, pay, dongSom, goiHang: goiHang,
   loiChuyen: loiChuyen, quyet: quyet, phaiTra: phaiTra, nhomMon: nhomMon, hop: hop, dieuKienLen: dieuKienLen, lenBac: lenBac, sangNgay: sangNgay, layTin: layTin };
@@ -13964,11 +13971,10 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     N.muc(n.ten, 366, 116, NAU, 'l', 1.6, 200); N.muc(Q.VAI[n.vai].ten + (n.thu > 0 ? ', thử việc còn ' + n.thu + ' ngày' : ''), 366, 140, CAM, 'l', 1.1, 130); N.button(598, 110, 94, 28, 'Chi tiết', 'blue', function () { A.hop = { k: 'hoso', id: n.id }; }, { s: 0.9 }); N.muc('Lương ' + Q.luongCa(n) + '/ngày, CN lĩnh ' + Math.max(0, Math.round((n.earned || 0) - (n.ung || 0))) + (Q.coLoi(s, n) ? ', VỪA MẮC LỖI' : ', khéo tay ' + n.tay + '/5'), 366, 160, Q.coLoi(s, n) ? XAU : NAU, 'l', 1, 326); for (var k = 0; k < n.nghe; k++) UI.bt('sao', 508 + k * 16, 146, 0.65); N.muc(n.nghe < 5 ? 'Lên sao: ' + Math.floor(n.xp) + '/' + [6, 15, 30, 50][n.nghe - 1] + (Q.thieuBai(n) ? ' (cần đủ bài)' : '') : 'Tay nghề cao nhất', 688, 143, CAM, 'r', 0.95, 124); N.muc('Nết: ' + Q.NET[n.net[0]].ten + ', ' + (n.an ? 'còn một nết chưa rõ' : Q.NET[n.net[1]].ten), 366, 178, NAU, 'l', 1, 326);
     NS1.chiSo(n); cot('Sức', n.suc, 296, 199, 190); cot('Vui', n.tt, 500, 199, 190); cot('Cẩn thận', n.cthan, 296, 213, 190); cot('Kỷ luật', n.kluat, 500, 213, 190); N.para(Q.NET[n.net[0]].ten + ': ' + Q.NET[n.net[0]].loi + ', nhưng ' + Q.NET[n.net[0]].hai + '.', 296, 229, 396, NHAT, 1, 0.95, 1);
     N.muc('Bài đã học ' + (bai.length - Q.thieuBai(n)) + '/' + bai.length, 296, 248, NAU, 'l', 1.05); bai.forEach(function (b, i) { var x = 296 + (i % 2) * 200, y = 268 + (i >> 1) * 18; UI.tron(g, x, y + 1, 10, 10, 4, n.bai[i] ? '#3cb858' : '#d8b8a0'); N.muc(b, x + 16, y, n.bai[i] ? TOT : NHAT, 'l', 1, 176); });
-    [['Tăng lương', 'green', function () { xong(Q.doiLuong(s, n.id, 1), n.ten + ' vui hẳn lên', 'Hôm nay đổi lương rồi, hoặc đã kịch mức'); }],
-      ['Giảm lương', 'wood', function () { hoi('Giảm lương ' + n.ten + '? Tinh thần sẽ tụt mạnh.', function () { xong(Q.doiLuong(s, n.id, -1), n.ten + ' xụ mặt', 'Hôm nay đổi lương rồi, hoặc đã thấp nhất'); }); }],
-      ['Thưởng ' + Q.tienThuong(n), 'gold', function () { xong(Q.thuongNong(s, n.id), n.ten + ' cảm ơn rối rít', 'Hôm nay thưởng rồi hoặc không đủ xu'); }],
+    N.button(296, 306, 196, 38, n.doiL === s.ngay ? 'Hôm nay chỉnh lương rồi' : 'Chỉnh lương', 'green', function () { A.hop = { k: 'chinhluong', id: n.id }; }, { s: 1, off: n.doiL === s.ngay });
+    [['Thưởng ' + Q.tienThuong(n), 'gold', function () { xong(Q.thuongNong(s, n.id), n.ten + ' cảm ơn rối rít', 'Hôm nay thưởng rồi hoặc không đủ xu'); }],
       ['Phạt', 'red', function () { hoi('Trừ ' + (NS1.tienPhat(s, n) || Math.round(Q.luongCa(n) / 2)) + ' xu lương của ' + n.ten + '?' + (Q.coLoi(s, n) || NS1.loiCho(s, n).length ? ' Vui -12, nhưng lần sau cẩn thận hơn.' : ' Không có lỗi mà phạt, cả đội sẽ buồn.'), function () { var k = Q.phatNV(s, n.id); xong(k, k === 'oan' ? n.ten + ' tức vì bị phạt oan' : n.ten + ' nhận lỗi', 'Hôm nay phạt rồi'); }); }]
-    ].forEach(function (b, i) { N.button(296 + i * 100, 306, 96, 38, b[0], b[1], b[2], { s: 1 }); });
+    ].forEach(function (b, i) { N.button(496 + i * 100, 306, 96, 38, b[0], b[1], b[2], { s: 1 }); });
     N.button(296, 348, 129, 38, 'Đào tạo', 'blue', function () { A.hop = { k: 'coach', id: n.id }; }, { s: 1.05 });
     N.button(519, 348, 86, 38, 'Chuyển', 'blue', function () { A.hop = { k: 'dieuchuyen', id: n.id }; }, { s: 1, off: n.thu > 0 }); N.button(429, 348, 86, 38, 'Lên chức', 'green', function () { xong(Q.lenChuc(s, n.id), n.ten + ' lên làm ' + Q.VAI[n.vai].ten.toLowerCase() + '!'); DIEN.dung(s); }, { s: 1, off: !Q.lenDuocChuc(s, n) }); N.button(609, 348, 83, 38, 'Cho nghỉ', 'red', function () { hoi('Cho ' + n.ten + ' nghỉ việc? ' + (n.thu > 0 ? 'Đang thử việc nên không phải đền.' : 'Phải đền ' + so(Q.luongCa(n) * 3) + ' xu, cả đội buồn theo.'), function () { QL8.choThoi(s, n); DIEN.dung(s); }); }, { s: 1 });
   };
@@ -16957,9 +16963,26 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   var hs = K.HOP.hoso; K.HOP.hoso = function (h, close) {
     hs(h, close); var s = A.s, n = Q.tim(s, h.id); if (!n) return;
     if (n.vai === 'phu') return; var y = 36, bx = function (i) { return 76 + i * 95; };
-    N.button(bx(0), y + 278, 91, 40, 'Tăng lương', 'green', function () { tangLuong(s, n); }, { s: 0.95, off: n.he >= 1.6 || n.doiL === s.ngay }); N.button(bx(1), y + 278, 91, 40, 'Giảm lương', 'red', function () { var v = h.dt; giamLuong(s, n); A.hop.dt = v; }, { s: 0.95, off: n.he <= 0.7 || n.doiL === s.ngay }); N.button(bx(2), y + 278, 91, 40, 'Thưởng ' + Q.tienThuong(n), 'gold', function () { thuong(s, n); }, { s: 0.95, off: n.thg === s.ngay });
+    N.button(bx(0), y + 278, 186, 40, n.doiL === s.ngay ? 'Hôm nay chỉnh lương rồi' : 'Chỉnh lương', 'green', function () { A.hop = { k: 'chinhluong', id: n.id, ve: h, dt: h.dt }; }, { s: 1, off: n.doiL === s.ngay }); N.button(bx(2), y + 278, 91, 40, 'Thưởng ' + Q.tienThuong(n), 'gold', function () { thuong(s, n); }, { s: 0.95, off: n.thg === s.ngay });
     [3, 7].forEach(function (d, i) { N.button(bx(3 + i), y + 278, 91, 40, n.hen ? (i ? 'Đã hẹn' : 'Còn ' + Math.max(0, n.hen - s.ngay)) : 'Hẹn ' + d + ' ngày', 'blue', function () { if (hen(s, n.id, d)) { K.luu(); K.bao('Hứa tăng lương cho ' + n.ten + ' sau ' + d + ' ngày', '#c8f07c'); } }, { s: 0.9, off: !!n.hen || n.he >= 1.6 }); });
     N.muc('Lương ' + Q.luongCa(n) + ' xu/ngày  ·  Vui ' + Math.round(n.tt) + (n.hen ? '  ·  hứa tăng lương, còn ' + Math.max(0, n.hen - s.ngay) + ' ngày' : ''), 360, y + 323, '#ffe8a0', 'c', 1, 560);
+  };
+
+  K.HOP.chinhluong = function (h, close) {
+    var s = A.s, n = Q.tim(s, h.id); function ve() { if (h.ve) A.hop = h.ve; else close(); } if (!n) return close();
+    var k = Q.khungLuong(n), y = K.bang(600, 318, 'CHỈNH LƯƠNG · ' + n.ten.toUpperCase()), m, v, d, goiY = (s.choQ || []).find(function (c) { return c.k === 'luong' && c.ai === n.id && c.ti; });
+    m = h.xu = Math.max(k.min, Math.min(k.max, h.xu === undefined ? k.nay : h.xu)); v = Q.vuiLuong(k.nay, m); d = m - k.nay;
+    N.box(76, y + 34, 568, 62, 'paper'); M.mat(n, 108, y + 92, 0.95); N.muc(Q.VAI[n.vai].ten + ', tay nghề ' + n.nghe + '/5', 146, y + 46, NAU, 'l', 1.15, 300); N.muc('Lương đang trả ' + so(k.nay) + ' xu/ngày', 146, y + 70, NHAT, 'l', 1.05, 300); N.muc('Mức chuẩn ' + so(k.chuan), 630, y + 46, NAU, 'r', 1.1, 200); N.muc(goiY ? 'Đang xin ' + so(Math.round(k.goc * n.he / goiY.ti)) + ' xu' : 'Vui ' + Math.round(n.tt), 630, y + 70, goiY ? CAM : NHAT, 'r', 1.05, 200);
+    [-10, -5, -1].forEach(function (q, i) { N.button(76 + i * 62, y + 106, 58, 56, String(q), 'red', function () { h.xu = m + q; }, { s: 1.35, off: m <= k.min }); });
+    N.box(266, y + 106, 188, 56, 'paper'); N.muc(so(m), 360, y + 114, NAU, 'c', 2.2, 170); N.muc('xu/ngày', 360, y + 144, NHAT, 'c', 1);
+    [1, 5, 10].forEach(function (q, i) { N.button(462 + i * 62, y + 106, 58, 56, '+' + q, 'green', function () { h.xu = m + q; }, { s: 1.35, off: m >= k.max }); });
+    N.box(76, y + 172, 568, 64, 'paper');
+    if (!d) { N.muc('Bấm các nút để đặt mức lương mới', 360, y + 186, NAU, 'c', 1.15, 540); N.muc('Thấp nhất ' + so(k.min) + ', cao nhất ' + so(k.max) + ' xu. Mỗi ngày chỉnh một lần.', 360, y + 210, NHAT, 'c', 1.05, 540); }
+    else { N.muc((d > 0 ? 'Thêm ' : 'Bớt ') + so(Math.abs(d)) + ' xu/ngày. Vui ' + (v > 0 ? '+' : '') + v, 360, y + 186, d > 0 ? TOT : XAU, 'c', 1.25, 540); N.muc(d < 0 ? 'Lương thấp hơn mức chuẩn thì gắn bó giảm dần, dễ bỏ quán.' : m >= k.nay * 1.05 ? 'Tăng từ 5% trở lên thì 30 ngày sau mới xin tăng nữa.' : 'Tăng dưới 5% thì vẫn có thể xin tăng thêm.', 360, y + 210, NHAT, 'c', 1.05, 540); }
+    N.button(76, y + 248, 280, 48, 'Chốt ' + so(m) + ' xu/ngày', 'gold', function () {
+      if (!Q.datLuong(s, n.id, m)) return K.bao('Hôm nay đã chỉnh lương rồi', '#ffe890'); NS1.ghi(s, n, (d > 0 ? 'Tăng' : 'Giảm') + ' lương ' + k.nay + ' thành ' + m + ' xu'); K.luu(); CHIP.sfx('ting'); K.bao(n.ten + ': lương ' + so(k.nay) + ' thành ' + so(m) + ' xu/ngày', d > 0 ? '#c8f07c' : '#ffe890'); ve();
+    }, { s: 1.3, off: !d || n.doiL === s.ngay });
+    N.button(364, y + 248, 280, 48, 'Thôi', 'wood', ve, { s: 1.3 });
   };
 
   /* ---------- các trang trong máy tính ---------- */
