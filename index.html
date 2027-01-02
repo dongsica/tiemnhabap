@@ -24,7 +24,7 @@
 <body><canvas id="man" tabindex="0" aria-label="Quán Ăn Của Bắp 2, game quản lý quán ăn"></canvas>
 <script>
 /* số bản: tăng cùng lúc với phienban.json thì máy người chơi tự biết có bản mới */
-window.BANGAME = 8;
+window.BANGAME = 9;
 /* Tài khoản: đăng nhập Google (Firebase) hoặc chơi khách. Đổi kiểu thì tải lại trang vì mỗi tài khoản một ô lưu riêng. */
 window.TK = (function () {
   /* cấu hình web công khai; quyền đọc ghi do Firestore Rules giữ */
@@ -10905,7 +10905,7 @@ var HOI = [
   { id: 'mong', hoi: 'Một năm nữa muốn gì?' }];
 var CHAO = [{ ten: 'Thấp', he: 0.9 }, { ten: 'Chuẩn', he: 1 }, { ten: 'Cao', he: 1.15 }];
 
-var MOI_HANG = [{ ten: 'Mối rẻ', von: 0.88, diem: -0.25, hong: 1.5 }, { ten: 'Mối quen', von: 1, diem: 0, hong: 1 }, { ten: 'Mối xịn', von: 1.12, diem: 0.15, hong: 0.6 }];
+var MOI_HANG = [{ ten: 'Mối rẻ', von: 0.88, diem: -0.35, hong: 1.8, chu: 'Rẻ 12%, mau hỏng' }, { ten: 'Mối quen', von: 1, diem: 0, hong: 1, chu: 'Giá thường' }, { ten: 'Mối xịn', von: 1.12, diem: 0.3, hong: 0.5, chu: 'Tươi lâu, tăng sao' }];
 var PHAN = [{ ten: 'Ít', von: 0.88, diem: -0.35, he: 0.97 }, { ten: 'Vừa', von: 1, diem: 0, he: 1 }, { ten: 'Nhiều', von: 1.15, diem: 0.2, he: 1.05 }];
 var VS = [{ ten: 'Qua loa', tien: 0, su: 0.65, phat: 0.6 }, { ten: 'Thường', tien: 12, su: 0.4, phat: 0.2 }, { ten: 'Kỹ', tien: 30, su: 0.18, phat: 0 }];
 var QC = { to: { ten: 'Phát tờ rơi', tien: 60, he: 1.15, gia: 1 }, km: { ten: 'Khuyến mãi giảm 15%', tien: 0, he: 1.3, gia: 0.85 } };
@@ -10995,7 +10995,7 @@ function serveFriend(s,k){
 function moi(hat) {
   var s = { v: 1, v6: 1, pho:{xp:[0,0,0,0,0,0],log:[[1,'Bắp mở quán với 500 xu, tám ghế và hai món bánh mì.','pate']],visits:[0,0,0],rank:[0,0,0],style:0,branches:0,spent:0}, hat: (hat || Date.now()) % 2147483646 + 1, ngay: 1, pha: 'sang', xu: 500, sao: 3, bac: 1, nv: [], so: 0, ung: null,
     vCa: 1, hoc: {}, lich: [], gia: {}, kho: {}, moiHang: 1, phan: 1, vs: 1, qc: null, ban: 0, bep: 0, vay: null, noQuan: 0, noiQuy: false,
-    chuyen: null, tin: [], muctieu: null, hop: 0, lai: [], doiThu: 0, ngayNay: null, tuanNay: tuanMoi(), tuanTruoc: null, tongNghi: 0, dan: 1.1 };
+    chuyen: null, tin: [], muctieu: null, hop: 0, lai: [], doiThu: 0, ngayNay: null, tuanNay: tuanMoi(), tuanTruoc: null, tongNghi: 0, dan: 1.3 };
   for (var i = 0; i < 7; i++) s.lich.push(['trung','pate','cha']);
   return s;
 }
@@ -11018,7 +11018,9 @@ function ton(s, k) { return (s.kho[k] || []).reduce(function (a, l) { return a +
 function mua1(s, k, n, he) {
   if (n <= 0) return 0; var g = giaVon(s, k) * (he || 1), mua = Math.min(n, Math.floor((s.xu + chiu(s)) / g)); if (mua <= 0) return 0;
   if(!he&&s.pho.market!==s.ngay){s.pho.market=s.ngay;s.pho.xp[3]++} var t = Math.round(mua * g), tra = Math.min(s.xu, t); s.xu -= tra; s.noHang = (s.noHang || 0) + t - tra; s.tuanNay.von += t; if (s.ngayNay) s.ngayNay.von += t; else s.vonSang = (s.vonSang || 0) + t;
-  var han = MON[k].han, a = s.kho[k] || (s.kho[k] = []); a.push({ n: mua, han: han + (s.pho.tu || 0), g: t/mua }); return mua;
+  var han = MON[k].han, a = s.kho[k] || (s.kho[k] = []); /* hàng dư phải còn bán được hôm sau: trừ mối rẻ, món nào cũng để được ít nhất qua một đêm, mối xịn thêm một ngày nữa */
+  a.push({ n: mua, han: (s.moiHang ? Math.max(2, han) + s.moiHang - 1 : han) + (s.pho.tu || 0), g: t/mua, m: s.moiHang });
+  var M = s.moiMua; if (!M || M.ngay !== s.ngay) M = s.moiMua = { ngay: s.ngay, n: 0, d: 0 }; M.n += mua; M.d += mua * MOI_HANG[s.moiHang].diem; return mua;
 }
 /* lấy một phần cũ nhất */
 function lay(s, k) { var a = s.kho[k]; if (!a || !a.length) return false; a.sort(function (x, y) { return x.han - y.han; }); var lot={han:a[0].han,g:a[0].g,n:1};if (--a[0].n <= 0) a.shift(); return lot; }
@@ -11435,7 +11437,7 @@ function ketNgay(s) {
   var D = s.ngayNay, t = thu(s), tongKhach = D.khach + D.mat;
   var vao = tongKhach ? D.khach / tongKhach : 1, dung = D.khach ? 1 - Math.max(0,D.sai-(D.compensated||0)) / D.khach : 1;
   var bepNguoi = trongCa(s).filter(n=>['bep','phu'].includes(duty(s,n))), nghe = bepNguoi.length ? bepNguoi.reduce(function (a, n) { return a + n.nghe; }, 0) / bepNguoi.length : 3;
-  var diem = 5 * (0.5 * vao + 0.3 * dung + 0.2 * nghe / 5) + MOI_HANG[s.moiHang].diem + PHAN[s.phan].diem;
+  var diem = 5 * (0.5 * vao + 0.3 * dung + 0.2 * nghe / 5) + (s.moiMua && s.moiMua.n ? s.moiMua.d / s.moiMua.n : MOI_HANG[s.moiHang].diem) + PHAN[s.phan].diem;
   var hg = heGia(s, s.lich[t]); if (hg < 0.9 && nghe < 4) diem -= (0.9 - hg) * 2;
   diem= kep(diem,0,5); var saoCu = s.sao; /* đóng sớm, ít khách thì ít người chấm, sao đổi ít theo */
   var dong = D.tong ? Math.min(1, tongKhach / (D.tong * 0.5)) : 1; s.sao = kep(Math.round((s.sao + 0.15 * dong * (diem - s.sao)) * 100) / 100, 1, 5);
@@ -11443,7 +11445,7 @@ function ketNgay(s) {
   var bo0 = D.bo, chat = trongCa(s).some(function (n) { return co(n, 'chat') || (duty(s,n) === 'phu' && n.bai[2]); }) ? 0.6 : 1;
   Object.keys(s.kho).forEach(function (k) {
     s.kho[k] = s.kho[k].filter(function (l) {
-      if (--l.han > 0) { var h = Math.floor(l.n * 0.04 * MOI_HANG[s.moiHang].hong * chat * [1, 0.7, 0.45, 0.25, 0.18, 0.12][s.pho.tu || 0]); l.n -= h; D.bo += Math.round(h * l.g); return l.n > 0; }
+      if (--l.han > 0) { var h = Math.floor(l.n * 0.04 * MOI_HANG[l.m === undefined ? s.moiHang : l.m].hong * chat * [1, 0.7, 0.45, 0.25, 0.18, 0.12][s.pho.tu || 0]); l.n -= h; D.bo += Math.round(h * l.g); return l.n > 0; }
       D.bo += Math.round(l.n * l.g); return false;
     });
   });
@@ -11649,7 +11651,11 @@ function lenBac(s) { var d = dieuKienLen(s); if (!d || !d.every(function (x) { r
 
 /* quản lý đi chợ theo lời dặn (s.dan: mua bao nhiêu lần dự báo) */
 function coQL(s) { return s.nv.some(function (n) { return n.vai === 'ql' && lamCa(s, n, thu(s)); }); }
-function diChoTuDong(s, he) { var du = duMon(s), n = 0; Object.keys(du).forEach(function (k) { n += mua1(s, k, Math.ceil(du[k] * (he || s.dan)) - ton(s, k)); }); return n; }
+var MUCDU = [{ he: 1, ten: 'Vừa đủ', chu: 'Đông là thiếu' }, { he: 1.3, ten: 'Dư một ít', chu: 'Thêm 30%' }, { he: 1.6, ten: 'Dư nhiều', chu: 'Thêm 60%' }];
+function mucDu(s) { return MUCDU.some(function (m) { return m.he === s.dan; }) ? s.dan : 1.3; }
+/* nên có mấy phần mỗi món: dự báo cộng phần dư. Món bán ít thì số khách gọi lệch nhiều nên luôn cộng thêm một phần */
+function canMua(s, he) { var du = duMon(s), h = he || mucDu(s); Object.keys(du).forEach(function (k) { du[k] = Math.ceil(du[k] * h) + (h > 1 ? 1 : 0); }); return du; }
+function diChoTuDong(s, he) { var can = canMua(s, he), n = 0; Object.keys(can).forEach(function (k) { n += mua1(s, k, can[k] - ton(s, k)); }); return n; }
 
 function sangNgay(s) {
   if (s.pha !== 'toi') return false;
@@ -11675,7 +11681,7 @@ function layTin(s) { var t = s.tin; s.tin = []; return t; }
 
 var QB = {lay,bo,COUNTERS,zone,capOrders,prepared,offer,decide,sky,level,style,note,PHO,BANBE,NGHE,HUONG,favorite, KIEU_QUAN: KIEU_QUAN, THANH: THANH, muaKieu: muaKieu, coLoi: coLoi, doiLuong: doiLuong, thuongNong: thuongNong, phatNV: phatNV, xepCa: xepCa, xetThanh: xetThanh, TICK: TICK, THU: THU, NGAY: NGAY, MUA: MUA, BAC: BAC, MON: MON, VAI: VAI, NET: NET, HOI: HOI, CHAO: CHAO, MOI_HANG: MOI_HANG, PHAN: PHAN, VS: VS, QC: QC, MUCTIEU: MUCTIEU, HOP: HOP,
   moi: moi, thu: thu, tuan: tuan, mua: mua, bac: bac, monMo: monMo, monHocDuoc: monHocDuoc, hocMon: hocMon, doiMon: doiMon, giaBan: giaBan, datGia: datGia, giaVon: giaVon, ton: ton, mua1: mua1,
-  duty:duty,onDay:onDay,maCa:maCa,doiMa:doiMa,tienCa:tienCa,caBuoi:caBuoi,coNua:coNua,duKhach: duKhach, duMon: duMon, diCho: diChoTuDong, sucCa: sucCa, trongCa: trongCa, luongCa: luongCa, thieuBai: thieuBai, coDay: coDay, sucLam: sucLam, tiLeSai: tiLeSai, position: position, tim: tim,
+  duty:duty,onDay:onDay,maCa:maCa,doiMa:doiMa,tienCa:tienCa,caBuoi:caBuoi,coNua:coNua,duKhach: duKhach, duMon: duMon, canMua: canMua, mucDu: mucDu, MUCDU: MUCDU, diCho: diChoTuDong, sucCa: sucCa, trongCa: trongCa, luongCa: luongCa, thieuBai: thieuBai, coDay: coDay, sucLam: sucLam, tiLeSai: tiLeSai, position: position, tim: tim,
   dangTin: dangTin, hoiUng: hoiUng, nhanViec: nhanViec, doiLich: doiLich, daoTao: daoTao, choNghi: choNghi, lenDuocChuc: lenDuocChuc, lenChuc: lenChuc,
   giaDauTu: giaDauTu, dauTu: dauTu, tranDT: tranDT, vay: vay, KY_VAY: KY_VAY, KY_GUI: KY_GUI, LAI_LINH: LAI_LINH, nganHang: nganHang, uyTin: uyTin, laiVay: laiVay, hanVay: hanVay, rVay: rVay, laiKy: laiKy, traVay: traVay, guiTien: guiTien, giaSo: giaSo, rutSo: rutSo, rutLinh: rutLinh, tongGui: tongGui, quangCao: quangCao, samDep: samDep, moCa: moCa, nhip: nhip, boaTay: boaTay, nang: nang, finishDish, pay, dongSom, goiHang: goiHang,
   loiChuyen: loiChuyen, quyet: quyet, phaiTra: phaiTra, nhomMon: nhomMon, hop: hop, dieuKienLen: dieuKienLen, lenBac: lenBac, sangNgay: sangNgay, layTin: layTin };
@@ -13989,10 +13995,12 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     N.muc(Q.NGAY[t].ghi + '. Bán ' + a.length + '/' + toi + ' món.', 172, 360, NAU, 'l', 1, 330); N.button(512, 346, 180, 40, 'Chép cho cả tuần', 'wood', function () { hoi('Dùng thực đơn ' + Q.THU[t] + ' cho cả 7 ngày?', function () { s.lich = s.lich.map(function () { return s.lich[t].slice(); }); xong(1, 'Đã chép cho cả tuần'); }); }, { s: 1.05 });
   };
   TT.moncho = function (s) {
-    var du = Q.duMon(s), D = s.lich[Q.thu(s)], tien = 0, off = s.pha === 'toi'; D.forEach(function (k) { tien += Math.max(0, du[k] - Q.ton(s, k)) * Q.giaVon(s, k); }); N.muc(off ? 'Chợ tan rồi, sáng mai đi tiếp.' : 'Hôm nay chừng ' + Q.duKhach(s) + ' khách. Mua dư thì hỏng, mua thiếu thì mất khách.', 360, 114, NAU, 'c', 1.05, 660);
-    trang('cho', D, 6, 24, 346).forEach(function (k, i) { var x = 26 + (i % 2) * 336, y = 132 + (i >> 1) * 56, c = Q.ton(s, k); o(x, y, 332, 53); mon(k, x + 28, y + 26); N.muc(Q.MON[k].ten, x + 56, y + 9, NAU, 'l', 1.08, 130); N.muc('Có ' + c + ', cần ' + du[k], x + 56, y + 26, c < du[k] ? XAU : TOT, 'l', 1, 130); [1, 5, 20].forEach(function (n, j) { N.button(x + 192 + j * 45, y + 6, 43, 41, '+' + n, 'blue', function () { var r = Q.mua1(s, k, n); xong(r, 'Đã mua ' + r + ' phần', 'Không đủ xu'); }, { s: 1.1, off: off }); }); });
-    chonMot(26, 302, 332, Q.MOI_HANG.map(function (m, i) { return [i, m.ten]; }), s.moiHang, function (i) { s.moiHang = i; }); chonMot(362, 302, 332, Q.PHAN.map(function (m, i) { return [i, 'Phần ' + m.ten.toLowerCase()]; }), s.phan, function (i) { s.phan = i; });
-    N.button(172, 346, 260, 40, tien >= 1 ? 'Mua đủ dự báo, ' + so(tien) + ' xu' : 'Đủ hàng rồi', 'gold', function () { var r = Q.diCho(s, 1); xong(r, 'Đã mua ' + r + ' phần', 'Không đủ xu'); }, { s: 1.1, off: off || tien < 1 }); N.button(440, 346, 252, 40, 'Xong, tới quán', 'green', function () { K.fromMarket(); }, { s: 1.2 });
+    var it = Q.duMon(s), du = Q.canMua(s), D = s.lich[Q.thu(s)], tien = 0, off = s.pha === 'toi'; D.forEach(function (k) { tien += Math.max(0, du[k] - Q.ton(s, k)) * Q.giaVon(s, k); }); N.muc(off ? 'Chợ tan rồi, sáng mai đi tiếp.' : 'Hôm nay chừng ' + Q.duKhach(s) + ' khách. Hàng dư để tủ lạnh mai bán tiếp.', 360, 114, NAU, 'c', 1.05, 660);
+    trang('cho', D, 6, 24, 346).forEach(function (k, i) { var x = 26 + (i % 2) * 336, y = 132 + (i >> 1) * 56, c = Q.ton(s, k); o(x, y, 332, 53); mon(k, x + 28, y + 26); N.muc(Q.MON[k].ten, x + 56, y + 9, NAU, 'l', 1.08, 130); N.muc('Có ' + c + ', cần ' + du[k], x + 56, y + 26, c < it[k] ? XAU : c < du[k] ? CAM : TOT, 'l', 1, 130); [1, 5, 20].forEach(function (n, j) { N.button(x + 192 + j * 45, y + 6, 43, 41, '+' + n, 'blue', function () { var r = Q.mua1(s, k, n); xong(r, 'Đã mua ' + r + ' phần', 'Không đủ xu'); }, { s: 1.1, off: off }); }); });
+    /* mỗi nút ghi luôn tác dụng ở dòng dưới; bấm là số phần cần và tiền đổi ngay */
+    function hai(x, D, dang, fn) { D.forEach(function (m, i) { var X = x + i * 112.7, d = Math.max(0, N.button(X, 302, 106.7, 40, '', dang === i ? 'gold' : 'wood', function () { fn(i); K.luu(); }, { s: 1 })); N.txt(m.ten, X + 53, 309 + d, '#ffffff', 'c', 1.05, 102); N.txt(m.chu, X + 53, 324 + d, '#fff0c8', 'c', 0.85, 102); }); }
+    hai(26, Q.MOI_HANG, s.moiHang, function (i) { s.moiHang = i; }); hai(362, Q.MUCDU, Q.MUCDU.findIndex(function (m) { return m.he === Q.mucDu(s); }), function (i) { s.dan = Q.MUCDU[i].he; });
+    N.button(172, 346, 260, 40, tien >= 1 ? 'Mua hết, ' + so(tien) + ' xu' : 'Đủ hàng rồi', 'gold', function () { var r = Q.diCho(s); xong(r, 'Đã mua ' + r + ' phần', 'Không đủ xu'); }, { s: 1.1, off: off || tien < 1 }); N.button(440, 346, 252, 40, 'Xong, tới quán', 'green', function () { K.fromMarket(); }, { s: 1.2 });
   };
   TT.monct = function (s) { var mo = Q.monMo(s), hd = Q.monHocDuoc(s); trang('ct', Object.keys(Q.MON), 9, 24, 346).forEach(function (k, i) { var x = 26 + (i % 3) * 224, y = 112 + Math.floor(i / 3) * 77, m = Q.MON[k], co = mo.indexOf(k) >= 0; o(x, y, 220, 73); mon(k, x + 30, y + 36); N.muc(m.ten, x + 60, y + 10, NAU, 'l', 1.08, 150); if (hd.indexOf(k) >= 0) N.button(x + 60, y + 27, 150, 40, 'Học ' + so(m.hoc) + ' xu', 'green', function () { chi(m.hoc, 'Học ' + m.ten, function () { xong(Q.hocMon(s, k), 'Đã học ' + m.ten + '. Thêm vào thực đơn nhé!'); }); }, { s: 1, off: s.xu < m.hoc }); else { N.muc('Bán ' + m.gia + ', vốn ' + String(m.von).replace('.', ','), x + 60, y + 30, NHAT, 'l', 1, 150); N.muc(co ? 'Đã biết làm' : m.bac && s.bac < m.bac ? 'Mở ở ' + Q.BAC[m.bac - 1].ten : 'Mở từ ngày ' + m.ngay, x + 60, y + 48, co ? TOT : CAM, 'l', 1, 150); } }); N.muc('Món mới giúp bán được giá hơn và khách đỡ chán.', 180, 360, NHAT, 'l', 1.05, 500); };
 
@@ -14047,7 +14055,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   TT.qlvh = function (s) {
     chonMot(160, hang(0, 'Vệ sinh'), 532, Q.VS.map(function (v, i) { return [i, v.ten + (v.tien ? ', ' + v.tien * s.bac + ' mỗi ngày' : '')]; }), s.vs, function (i) { s.vs = i; }); var y = hang(1, 'Quảng cáo'); if (s.qc) N.muc('Đang chạy: ' + Q.QC[s.qc.k].ten + ', còn ' + s.qc.con + ' ngày', 160, y + 13, TOT, 'l', 1.1, 530); else chonMot(160, y, 532, [['to', 'Tờ rơi, ' + 60 * s.bac + ' xu, 3 ngày'], ['km', 'Giảm giá 15%, 3 ngày']], '', function (k) { xong(Q.quangCao(s, k), 'Khách sẽ đông hơn 3 ngày', 'Không đủ xu'); });
     chonMot(160, hang(2, 'Giao tận nơi'), 532, [[false, 'Không nhận đơn'], [true, s.bac < 2 ? 'Từ quán Vỉa hè' : 'Nhận đơn qua app']], !!s.giao, function (b) { s.giao = b; }, function (b) { return b && s.bac < 2; }); chonMot(160, hang(3, 'Mục tiêu tuần'), 532, [['bo', 'Ít bỏ hàng'], ['khach', 'Giữ khách'], ['nguoi', 'Giữ người'], ['lai', 'Có lãi']], s.muctieu, function (k) { s.muctieu = k; });
-    y = hang(4, 'Dặn quản lý'); if (s.nv.some(function (n) { return n.vai === 'ql'; })) chonMot(160, y, 532, [[0.9, 'Mua dè'], [1.1, 'Mua vừa'], [1.3, 'Mua dư']], s.dan, function (d) { s.dan = d; }); else N.muc('Có quản lý thì họ tự đi chợ mỗi sáng.', 160, y + 13, NHAT, 'l', 1.05, 530);
+    chonMot(160, hang(4, 'Phần ăn'), 532, [[0, 'Ít: rẻ 12%, giảm sao'], [1, 'Vừa'], [2, 'Nhiều: đắt 15%, tăng sao']], s.phan, function (i) { s.phan = i; });
   };
   TT.qldt = function (s) {
     var H = [['Thêm bàn ghế', 'Ngồi thêm được ' + (s.ban < 2 ? 25 : 6) + '% khách', s.ban, Q.tranDT(s), Q.giaDauTu(s, 'ban'), function () { return Q.dauTu(s, 'ban'); }], ['Đồ bếp xịn', 'Bếp nhanh ' + (s.bep < 2 ? 15 : 8) + '%. Thêm chỗ đứng: mục Nâng cấp', s.bep, Q.tranDT(s), Q.giaDauTu(s, 'bep'), function () { return Q.dauTu(s, 'bep'); }]];
@@ -17062,9 +17070,9 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
   }
   /* đặt giao tận quán: mua đủ phần thiếu theo dự báo, đắt hơn tự đi chợ 10% */
   var GIAO = 1.1;
-  K.giaGiao = function (s) { var du = Q.duMon(s); return Math.round(K.thieuHang(s).reduce(function (a, m) { return a + Math.ceil(du[m] - Q.ton(s, m)) * Q.giaVon(s, m) * GIAO; }, 0)); };
+  K.giaGiao = function (s) { var du = Q.duMon(s); du = Q.canMua(s); return Math.round(Object.keys(du).reduce(function (a, m) { return a + Math.max(0, du[m] - Q.ton(s, m)) * Q.giaVon(s, m) * GIAO; }, 0)); };
   K.giaoHang = function (s) {
-    if (s.pha !== 'sang') return 0; var du = Q.duMon(s), n = 0; K.thieuHang(s).forEach(function (m) { n += Q.mua1(s, m, Math.ceil(du[m] - Q.ton(s, m)), GIAO); });
+    if (s.pha !== 'sang') return 0; var du = Q.canMua(s), n = 0; Object.keys(du).forEach(function (m) { n += Q.mua1(s, m, du[m] - Q.ton(s, m), GIAO); });
     if (n) { K.luu(); CHIP.sfx('win'); K.bao('Hàng đã giao tới quán: ' + n + ' phần' + (K.thieuHang(s).length ? ', hết xu nên chưa đủ' : ''), '#c8f07c'); } else K.bao('Không đủ xu'); return n;
   };
 
@@ -17929,14 +17937,14 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
 
   /* sáng sớm */
   function sang(s) {
-    var n = nguoi(s), c = coThue(s), du = Q.duMon(s), ds = {}, e, r, can = 0, hut = 0, thua = 0; if (!n) { if (c) s.tin.push(c.ten + ' hôm nay nghỉ. Bắp tự đi chợ nhé.'); return; }
-    e = lech(n); Object.keys(du).forEach(function (k) { /* thạo nghề thì biết mua dư một chút phòng khách đông */ var f = Math.max(0.3, 1 + (n.nghe > 2 ? 0.05 : 0) + e * (Math.random() + Math.random() - 1 + 0.6 * ho(n).kieu)), m = Math.round(du[k] * f); ds[k] = m - Q.ton(s, k); if (ds[k] <= 0) return; can += du[k]; hut += Math.max(0, du[k] - m); thua += Math.max(0, m - Math.ceil(du[k] * 1.08)); });
+    var n = nguoi(s), c = coThue(s), du = Q.canMua(s), it = Q.duMon(s), ds = {}, e, r, can = 0, hut = 0, thua = 0; if (!n) { if (c) s.tin.push(c.ten + ' hôm nay nghỉ. Bắp tự đi chợ nhé.'); return; }
+    e = lech(n); Object.keys(du).forEach(function (k) { /* thạo nghề thì biết mua dư một chút phòng khách đông */ var f = Math.max(0.3, 1 + (n.nghe > 2 ? 0.05 : 0) + e * (Math.random() + Math.random() - 1 + 0.6 * ho(n).kieu)), m = Math.max(it[k], Math.round(du[k] * f)); ds[k] = m - Q.ton(s, k); if (ds[k] <= 0) return; can += du[k]; hut += Math.max(0, du[k] - m); thua += Math.max(0, m - Math.ceil(du[k] * 1.08)); });
     r = mua(s, ds, 1 - giam(n)); if (r[0]) { var q = dong(s, n); q.mua = r[0]; q.tien = r[1]; q.can = can; q.hut = hut; q.du = thua; s.tin.push(n.ten + ' đi chợ về: ' + r[0] + ' phần, hết ' + so(r[1]) + ' xu. Bắp ra quán kiểm tra nhé.'); }
   }
   /* Bắp tới quán: kho còn thiếu thì đi mua bù ngay, giá chợ trưa đắt hơn 10% */
   function bu(s) {
     var n = nguoi(s), du, ds = {}, thieu = 0, r, q; if (!n || s.pha !== 'sang') return 0; du = Q.duMon(s);
-    Object.keys(du).forEach(function (k) { var t = du[k] - Q.ton(s, k); if (t > 0) { ds[k] = t; thieu += t; } }); if (!thieu) return 0;
+    var can = Q.canMua(s), hut = 0; Object.keys(du).forEach(function (k) { var c = Q.ton(s, k), t = can[k] - c; if (c < du[k]) hut = 1; if (t > 0) { ds[k] = t; thieu += t; } }); if (!hut) return 0;
     r = mua(s, ds, 1.1); if (!r[0]) return 0; q = dong(s, n); q.lan++; q.them += r[1]; return [n, r[0], r[1], r[0] < thieu];
   }
   /* giữa ca: món nào cạn mà khách còn tới thì chạy ra chợ, 16 nhịp sau mới về */
@@ -17945,7 +17953,7 @@ root.DOICA = { phoiHop: phoiHop, vao: vao, het: het };
     if (c.chay) { if (c.t < c.chay.ve) return; ds = c.chay.ds; n = Q.tim(s, c.chay.ai); c.chay = null; r = mua(s, ds, 1.25); if (n && r[0]) { q = dong(s, nguoi(s) || n); q.lan++; q.them += r[1]; if (window.DIEN && DIEN.D && DIEN.D.c === c) K.bao(n.ten + ' mua thêm ' + r[0] + ' phần, ' + so(r[1]) + ' xu', '#c8f07c'); } return; }
     if (c.t % 3 || (c.lanChay || 0) >= 9 || c.t > Q.TICK * 0.9 || !(n = nguoi(s))) return; var doi = Q.trongCa(s).filter(function (o) { return Q.duty(s, o) === 'cho'; }); n = doi[(c.lanChay || 0) % doi.length];
     con = c.den.length - c.ke; if (con < 2) return; du = Q.duMon(s); D = Object.keys(du); tong = D.reduce(function (a, k) { return a + du[k]; }, 0) || 1; ds = {}; q = 0;
-    D.forEach(function (k) { var can = Math.ceil(con * du[k] / tong), t = Q.ton(s, k); if (t <= Math.max(3, can * 0.65) && can > t) { ds[k] = can - t; q += can - t; } });
+    D.forEach(function (k) { var can = Math.ceil(con * du[k] / tong * Q.mucDu(s)), t = Q.ton(s, k); if (t <= Math.max(3, can * 0.65) && can > t) { ds[k] = can - t; q += can - t; } });
     if (q >= 2 && s.xu > 20) { c.chay = { ve: c.t + (doi.length > 1 ? 11 : 14), ds: ds, ai: n.id }; c.lanChay = (c.lanChay || 0) + 1; if (window.DIEN && DIEN.D && DIEN.D.c === c) K.bao('Sắp hết ' + Object.keys(ds).map(function (k) { return Q.MON[k].ten.toLowerCase(); }).slice(0, 2).join(', ') + '. ' + n.ten + ' chạy ra chợ!', '#ffe890'); }
   }
 
